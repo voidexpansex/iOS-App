@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.env
+*.zip
+__pycache__/
+*.so
+*.xcresult
+
