@@ -34,10 +34,15 @@ extension MistView {
         generated=""
         guard phase == .active,!playing,prefs.intelligence,[0,5,7].contains(page),
               !data.old,let row=h,Intelligence.status=="Apple Intelligence 可用" else {return}
+        if page==5 {
+            guard guide.requestedTime(answer)==time,
+                  ["悶","濕","開窗","雨","傘"].contains(where:{answer.contains($0)}),
+                  !answer.contains("比較"),!answer.contains("冷") else {return}
+        }
         let id=inferenceID
         if let hit=device.answers[id] {generated=hit;return}
         let lead=page==5 ? guide.reply(answer):guide.overview
-        guard !lead.contains("缺少"),page != 5 || !answer.isEmpty else {return}
+        guard !lead.contains("缺少"),!lead.contains("尚未發布"),page != 5 || !answer.isEmpty else {return}
         var candidates=[guide.coat+"。",guide.needsUmbrella ? "鞋子選防滑、快乾的款式。":"出門前再確認沿途雨勢。"]
         if let uv=row[.uv],uv>=3 {candidates.append("UV "+num(uv)+"，在戶外記得補擦防曬。")}
         else if let dew=row[.dew],dew>=22 {candidates.append("露點偏高，穿透氣布料比較舒服。")}

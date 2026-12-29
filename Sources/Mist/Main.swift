@@ -233,8 +233,10 @@ struct MistView:View {
             }
             if let r = data.radar(time), r.complete(from:time) {
                 MinuteStrip(series:r,start:time,twelve:prefs.twelve,select:{ select($0) })
+            } else if let r=data.rainReport(time) {
+                Text(TW.date(r.start)+" "+clock(r.start)+" – "+TW.date(r.end)+" "+clock(r.end)+" · 區間預報").font(.caption)
             } else {
-                Text("無完整雷達推估 · 逐時模式").font(.caption)
+                Text(h?.chance == nil ? "雷達與時段機率資料不足":"無完整雷達推估 · 逐時模式").font(.caption)
             }
             Button { page = 7 } label:{
                 VStack(alignment:.leading,spacing:4) {

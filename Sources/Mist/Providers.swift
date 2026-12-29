@@ -117,14 +117,17 @@ enum Web {
         let id=String(format:"F-D0047-%03d",code*4+(week ? 3:1))
         let name=city.district.isEmpty ? city.name:city.district
         let obj=try await cwa(id,key,town:name)
+        return try townForecast(obj,name,id)
+    }
+    static func townForecast(_ obj:Object,_ name:String,_ id:String) throws ->Reading {
         let towns=obj.list("Locations").flatMap{$0.list("Location")}
         guard let loc=towns.first(where:{$0.str("LocationName")==name}) else {throw Fault.missing}
         var reports=[Report]()
         for e in loc.list("WeatherElement") where e.str("ElementName").contains("降雨機率") {
             for item in e.list("Time") {
-                guard let a=timestamp(item.str("StartTime")),let b=timestamp(item.str("EndTime")),b>a,
+                guard let a=timestamp(item.str("StartTime")),let b=timestamp(item.str("EndTime")),[180,720].contains(b-a),
                       let pop=item.list("ElementValue").first?.number("ProbabilityOfPrecipitation"),(0...100).contains(pop) else {continue}
-                reports.append(Report(source:"氣象署 "+id,label:"鄉鎮預報",text:name+" \( (b-a)/60 ) 小時降雨機率 "+num(pop)+"%",start:a,end:b))
+                reports.append(Report(source:"氣象署 "+id,label:"鄉鎮預報",text:name+" \( (b-a)/60 ) 小時降雨機率 "+num(pop)+"%",start:a,end:b,reading:pop))
             }
         }
         guard !reports.isEmpty else {throw Fault.missing}

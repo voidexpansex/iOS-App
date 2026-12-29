@@ -20,7 +20,11 @@ enum Keys {
     }
     static func write(_ value:String,_ id:String) throws {
         var q=spec(id)
-        if value.isEmpty {SecItemDelete(q as CFDictionary);return}
+        if value.isEmpty {
+            let status=SecItemDelete(q as CFDictionary)
+            guard status==errSecSuccess || status==errSecItemNotFound else {throw Fault.credential}
+            return
+        }
         let attrs=[kSecValueData as String:Data(value.utf8),kSecAttrAccessible as String:kSecAttrAccessibleWhenUnlockedThisDeviceOnly] as [String:Any]
         let status=SecItemUpdate(q as CFDictionary,attrs as CFDictionary)
         if status==errSecItemNotFound {
@@ -147,6 +151,18 @@ extension MistView {
         let snapshot=data,settings=prefs
         device.alerts=Task {await Signals.shared.update(snapshot,settings)}
     }
+    func displayUpdate(_ snapshot:Weather) {
+        let selected = offset == 0 ? nil:time
+        var next=snapshot
+        next.now=Web.now
+        if next.fetched>0 && !next.usableCache(for:next.city,at:next.now) {
+            next.hours=[]
+            next.fetched=0
+            next.status.insert("逐時快取已過期，請重新整理。",at:0)
+        }
+        data=next
+        if let selected {offset=selected-next.now}
+    }
     func refresh(_ city:Place,preserve:Bool=false) {
         device.updates?.cancel()
         device.checking=true
@@ -154,9 +170,9 @@ extension MistView {
         device.lastAttempt=stamp
         let cached=UserDefaults.standard.data(forKey:"last").flatMap{try? JSONDecoder().decode(Weather.self,from:$0)}
         if !preserve {
-            if var old=cached,old.city==city,old.scenario<0 {
-                old.now=stamp;old.rain=nil;old.status=["離線快取 · 重新確認中"];data=old
-            } else {data=Weather(city:city,now:stamp,fetched:0,scenario:-1,status:["正在取得預報…"])}
+            if var old=cached,old.usableCache(for:city,at:stamp) {
+                old.now=stamp;old.rain=nil;old.status=["離線快取 · 重新確認中"];displayUpdate(old)
+            } else {displayUpdate(Weather(city:city,now:stamp,fetched:0,scenario:-1,status:["正在取得預報…"]))}
         }
         UserDefaults.standard.set(try? JSONEncoder().encode(city),forKey:"online")
         let cwa=Keys.read("CWA"),air=Keys.read("AQX")
@@ -173,24 +189,23 @@ extension MistView {
                     guard !Task.isCancelled else {group.cancelAll();return}
                     if let model=result.model {
                         weather.hours=model.hours;weather.elevation=model.elevation;weather.fetched=model.fetched
-                    } else if result.hourly,let cached,cached.city==city,stamp-cached.fetched<1440 {
+                    } else if result.hourly,let cached,cached.usableCache(for:city,at:stamp) {
                         weather.hours=cached.hours;weather.elevation=cached.elevation;weather.fetched=cached.fetched
                         weather.status.append("逐時為快取 · "+TW.date(cached.fetched)+" "+TW.time(cached.fetched))
                     }
                     if let g=result.value.gauge {gauge=g}
                     weather.status.append(result.value.message)
                     weather.reports+=result.value.reports
-                    if result.hourly || !weather.hours.isEmpty || result.value.reports.contains(where:{$0.label=="警特報"}) {data=weather}
+                    if result.hourly || !weather.hours.isEmpty || !result.value.reports.isEmpty {
+                        var interim=weather
+                        interim.installAirReadings(from:cached)
+                        displayUpdate(interim)
+                    }
                 }
             }
             guard !Task.isCancelled else {return}
-            // Keep individual observations separate. Never write observations to future model rows.
-            if let cached,cached.city==city {
-                let historic=cached.reports.filter { $0.label=="空氣品質" && $0.end<=stamp && $0.start>stamp-1440 }
-                weather.reports.append(contentsOf:historic)
-            }
-            weather.installAirReadings()
-            data=weather
+            weather.installAirReadings(from:cached)
+            displayUpdate(weather)
             let radarResponse=await archiveFetch
             guard !Task.isCancelled else {return}
             if let a=radarResponse.0 {
@@ -210,8 +225,8 @@ extension MistView {
             }
             guard !Task.isCancelled else {return}
             weather.now=Web.now
-            data=weather
-            if weather.fetched>0 {UserDefaults.standard.set(try? JSONEncoder().encode(weather),forKey:"last")}
+            displayUpdate(weather)
+            if weather.usableCache(for:city,at:weather.now) {UserDefaults.standard.set(try? JSONEncoder().encode(weather),forKey:"last")}
             device.checking=false
             publish()
         }
@@ -254,8 +269,12 @@ extension MistView {
             Button("驗證並儲存環境部金鑰") {validate("AQX",airKey)}
             Text(feedback).font(.footnote)
             Button("移除兩組金鑰",role:.destructive) {
-                try? Keys.write("","CWA");try? Keys.write("","AQX")
-                feedback="已移除";if data.scenario<0 {change(-1,data.city)}
+                cwaKey="";airKey=""
+                let removed=["CWA","AQX"].filter { id in
+                    do {try Keys.write("",id);return true} catch {return false}
+                }
+                feedback=removed.count==2 ? "已移除":"部分金鑰未能移除，請解鎖後重試。"
+                if data.scenario<0 {change(-1,data.city)}
             }
         }.buttonStyle(.bordered)
     }
@@ -307,16 +326,6 @@ struct FetchEvent {
         } catch {
             let name=["Open-Meteo","氣象署警特報","三日","七日","觀測站","雨量站","環境部"][kind]
             return FetchEvent(value:Reading(message:name+" · "+Fault.reason(error)),hourly:kind==0)
-        }
-    }
-}
-extension Weather {
-    mutating func installAirReadings() {
-        for i in hours.indices {hours[i].values[Metric.aqi.rawValue]=nil}
-        for r in reports where r.label=="空氣品質" {
-            guard let value=r.reading,
-                  let idx=hours.firstIndex(where:{$0.start==r.start-r.start%60}) else {continue}
-            hours[idx].values[Metric.aqi.rawValue]=value
         }
     }
 }

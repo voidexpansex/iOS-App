@@ -170,7 +170,7 @@ extension MistView {
                 }
                 line("陣風",prefs.value(h?.gust,.wind))
             } else if metric == .rain {
-                line("逐時降雨機率",h?.chance.map{num($0)+"%"} ?? "未發布")
+                line("逐時降雨機率 · "+data.source,h?.chance.map{num($0)+"%"} ?? "未發布")
                 line("前 24 小時 · 模式",accumulation(time-1440))
                 line("後 24 小時 · 模式",accumulation(time))
                 if let r=data.radar(time),r.complete(from:time) {
@@ -197,7 +197,7 @@ extension MistView {
                     Text("模擬市區站 · 2.1 km · 主要污染物 PM2.5\nPM2.5  \(data.scenario == 4 ? 52:11) μg/m³　PM10  54 μg/m³\nO₃  32 ppb　NO₂  16 ppb　SO₂  2 ppb　CO  0.4 ppm")
                 }
             }
-            ForEach(data.reports.filter{$0.valid(time) && (time<=data.now || $0.label=="鄉鎮預報") && ($0.label==metric.title || $0.label=="鄉鎮預報")},id:\.text) { r in
+            ForEach(data.visibleReports(time).filter{$0.label==metric.title || (metric == .rain && $0.label=="鄉鎮預報")},id:\.text) { r in
                 Text(reportText(r)).font(.subheadline)
             }
         }

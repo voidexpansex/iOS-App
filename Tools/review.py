@@ -1,6 +1,6 @@
 """Extract named offline test screenshots only, never logs or automatic UI attachments."""
 from pathlib import Path
-import json, sys
+import json, re, sys
 
 def extract(folder, output):
     names = {"home", "sun", "rain", "night", "large", "offline", "detail", "missing", "radar", "selected", "question"}
@@ -8,7 +8,7 @@ def extract(folder, output):
     for test in manifest:
         for item in test.get("attachments", []):
             name = item.get("suggestedHumanReadableName", "")
-            label = name.removeprefix("MistReview-").split("_")[0].split(".")[0]
+            label = re.split(r"[^a-z]", name.removeprefix("MistReview-"), maxsplit=1)[0]
             if not name.startswith("MistReview-") or label not in names:
                 continue
             image = folder/Path(item["exportedFileName"]).name

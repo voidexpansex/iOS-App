@@ -50,7 +50,7 @@ extension MistView {
             if !answer.isEmpty {
                 Text(guide.reply(answer)).font(.headline)
                 if !generated.isEmpty {Text(generated)}
-                Text(data.source+"  ·  "+clock(data.fetched)+" 更新").font(.caption)
+                if data.fetched>0 {Text(data.source+"  ·  "+TW.date(data.fetched)+" "+clock(data.fetched)+" 更新").font(.caption)}
             }
             ForEach(Advice.prompts,id:\.self) { prompt in
                 Button {answer=prompt;query=prompt} label:{
@@ -154,8 +154,8 @@ extension MistView {
             Text("警特報").font(.headline)
             if data.scenario>=0 { Text("模擬情境未發布警特報") }
             else { Text(data.status.first(where:{$0.contains("警特報")}) ?? "尚未取得官方資訊") }
-            ForEach(data.reports.filter{$0.valid(time) && $0.label != "警特報" && (time<=data.now || $0.label=="鄉鎮預報")},id:\.text) { r in
-                Text(r.source+" · "+r.label+"  "+clock(r.start)+"–"+clock(r.end)+"\n"+r.text).font(.subheadline)
+            ForEach(data.visibleReports(time),id:\.text) { r in
+                Text(reportText(r)).font(.subheadline)
             }
             Text(data.source+" · 台灣時間").font(.caption)
         }

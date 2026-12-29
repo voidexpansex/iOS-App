@@ -12,7 +12,7 @@ final class MistUITests:XCTestCase {
     }
 
     private func image(_ name:String) {
-        let picture=XCTAttachment(screenshot:XCUIScreen.main.screenshot())
+        let picture=XCTAttachment(data:XCUIScreen.main.screenshot().pngRepresentation,uniformTypeIdentifier:"public.png")
         picture.name="MistReview-"+name
         picture.lifetime = .keepAlways
         add(picture)
@@ -67,6 +67,36 @@ final class MistUITests:XCTestCase {
         image("detail")
         app.buttons["現在"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label CONTAINS '6/15' AND label CONTAINS '14:00'")).firstMatch.waitForExistence(timeout:5))
+    }
+
+    func testMidnightAndCity() {
+        let app=launch()
+        choose("夜間",app:app)
+        let zero=app.buttons["hour-0"]
+        XCTAssertTrue(zero.waitForExistence(timeout:5))
+        if !zero.isHittable {app.swipeUp()}
+        zero.tap()
+        app.buttons["問答"].tap()
+        let nextDay=app.staticTexts.matching(NSPredicate(format:"label CONTAINS '6/22' AND label CONTAINS '00:00'")).firstMatch
+        XCTAssertTrue(nextDay.waitForExistence(timeout:5))
+        app.buttons.matching(NSPredicate(format:"label CONTAINS '彰化市'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format:"label == '臺中市'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["臺中市"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label CONTAINS '23:30'")).firstMatch.waitForExistence(timeout:5))
+    }
+
+    func testRadarComparison() {
+        let app=launch()
+        app.buttons["雷達"].tap()
+        let toggle=app.buttons["左右比較"]
+        XCTAssertTrue(toggle.waitForExistence(timeout:5))
+        if !toggle.isHittable {app.swipeUp()}
+        toggle.tap()
+        let close=app.buttons["結束比較"]
+        XCTAssertTrue(close.waitForExistence(timeout:5))
+        image("radar")
+        close.tap()
+        XCTAssertTrue(toggle.waitForExistence(timeout:5))
     }
 
     func testLargeType() {

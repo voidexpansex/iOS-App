@@ -150,9 +150,41 @@ struct Weather:Codable {
     var source:String { scenario >= 0 ? "模擬" : "Open-Meteo · Best Match" }
     var today:Int { TW.midnight(now) }
     var old:Bool { scenario < 0 && fetched>0 && now-fetched > 180 }
+    func usableCache(for place:Place,at t:Int) -> Bool {
+        city==place && scenario<0 && fetched>0 && (0..<1440).contains(t-fetched)
+    }
+    func rainReport(_ t:Int) -> Report? {
+        reports.filter { r in
+            r.label=="鄉鎮預報" && r.valid(t) && r.reading.map{ (0...100).contains($0) } == true
+        }.min { a,b in
+            let width=a.end-a.start
+            if width != b.end-b.start {return width < b.end-b.start}
+            return (a.issued ?? a.start) > (b.issued ?? b.start)
+        }
+    }
+    func visibleReports(_ t:Int) -> [Report] {
+        var list=reports.filter { r in
+            t<=now && r.valid(t) && !["警特報","鄉鎮預報","空氣品質"].contains(r.label)
+        }
+        if let air=airReport(t) {list.append(air)}
+        if let forecast=rainReport(t) {list.append(forecast)}
+        return list
+    }
     func airReport(_ t:Int) -> Report? {
         guard t<=now else {return nil}
         return reports.filter{$0.label=="空氣品質" && $0.valid(t)}.max{$0.start<$1.start}
+    }
+    mutating func installAirReadings(from cached:Weather?) {
+        guard scenario<0 else {return}
+        if let cached,cached.city==city,cached.scenario<0 {
+            for prior in cached.reports where prior.label=="空氣品質" && (0..<1440).contains(now-prior.start) {
+                if !reports.contains(where:{$0.label=="空氣品質" && $0.start==prior.start}) {
+                    reports.append(prior)
+                }
+            }
+        }
+        let values=hours.map{ airReport($0.start)?.reading }
+        for i in hours.indices {hours[i].values[Metric.aqi.rawValue]=values[i]}
     }
     func hour(_ t:Int) -> Hour? {
         guard var row=hours.first(where:{ $0.start<=t && t<$0.start+60 }) else {return nil}
@@ -168,6 +200,7 @@ struct Weather:Codable {
     }
     func rainTitle(_ t:Int) -> String {
         if let r = radar(t), r.complete(from:t) { return r.summary(t) }
+        if let r=rainReport(t) {return "氣象署 · "+r.text}
         if let p = hour(t)?.chance { return "逐時降雨機率 \(num(p))%" }
         return "暫無降雨推估"
     }

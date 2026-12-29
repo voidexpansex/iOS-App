@@ -24,6 +24,73 @@ final class MistTests:XCTestCase {
         XCTAssertNil(w.hour(w.now+180)?[.aqi])
         XCTAssertTrue(Weather.demo(6).rainTitle(w.now).contains("暫無"))
     }
+    func testQuestionTimeAndDate() {
+        let w=Weather.demo()
+        let guide=Advice(weather:w,time:w.now+1440,prefs:Preferences())
+        XCTAssertEqual(guide.requestedTime("今天上午五點要帶傘嗎？"),w.today+300)
+        XCTAssertEqual(guide.requestedTime("今天15點下雨嗎"),w.today+900)
+        XCTAssertEqual(guide.requestedTime("下午五點半"),w.today+1440+1050)
+        XCTAssertEqual(guide.requestedTime("明天 17：30 有雨嗎"),w.today+1440+1050)
+        XCTAssertEqual(guide.requestedTime("後天二十三時會下雨嗎"),w.today+2880+1380)
+        XCTAssertEqual(guide.requestedTime("今天凌晨十二點"),w.today)
+        XCTAssertEqual(guide.requestedTime("現在下雨嗎"),w.now)
+        XCTAssertNil(guide.requestedTime("明天 17:90 下雨嗎"))
+        XCTAssertNil(guide.requestedTime("8點和12點會下雨嗎"))
+        XCTAssertTrue(guide.reply("今天15點會下雨嗎").contains("15:00–16:00"))
+        XCTAssertTrue(guide.reply("下午五點會下雨嗎").contains("6/16 17:00"))
+        XCTAssertTrue(guide.reply("為什麼現在這麼悶？").contains("6/15 14:00"))
+    }
+    func testTownPriorityAndFallback() throws {
+        var w=Weather.demo()
+        w.scenario = -1
+        w.rain=nil
+        let value:Object=["ProbabilityOfPrecipitation":"70"]
+        let item:Object=["StartTime":"2026-06-15T15:00:00+08:00","EndTime":"2026-06-15T18:00:00+08:00","ElementValue":[value]]
+        let element:Object=["ElementName":"3小時降雨機率","Time":[item]]
+        let town:Object=["LocationName":"彰化市","WeatherElement":[element]]
+        let payload:Object=["Locations":[["Location":[town]]]]
+        XCTAssertThrowsError(try Web.townForecast(payload,"員林市","測試"))
+        let report=try XCTUnwrap(Web.townForecast(payload,"彰化市","測試").reports.first)
+        let long=Report(source:"氣象署",label:"鄉鎮預報",text:"12 小時",start:w.today+720,end:w.today+1440,reading:30)
+        w.reports=[long,report]
+        XCTAssertEqual(w.rainReport(w.today+900)?.reading,70)
+        XCTAssertEqual(w.rainReport(w.today+1080)?.reading,30)
+        XCTAssertNil(w.rainReport(w.today+1440))
+        XCTAssertEqual(w.hour(w.today+900)?.chance,80)
+        XCTAssertTrue(w.rainTitle(w.today+900).contains("70%"))
+        let answer=Advice(weather:w,time:w.now,prefs:Preferences()).reply("下午五點要帶傘嗎？")
+        XCTAssertTrue(answer.contains("15:00–6/15 18:00"))
+        XCTAssertTrue(answer.contains("70%"))
+        XCTAssertFalse(answer.contains("80%"))
+        w.reports=[]
+        XCTAssertTrue(w.rainTitle(w.today+900).contains("80%"))
+    }
+    func testCacheAgeAndAQIHistory() throws {
+        var w=Weather.demo()
+        w.scenario = -1
+        let start=w.now
+        let old=Report(source:"觀測",label:"空氣品質",text:"前次",start:start+30,end:start+120,reading:80)
+        let newer=Report(source:"觀測",label:"空氣品質",text:"本次",start:start+90,end:start+180,reading:65)
+        w.now=start+100
+        var cached=w
+        cached.reports=[old]
+        w.reports=[newer]
+        w.installAirReadings(from:cached)
+        XCTAssertNil(w.hour(start)?[.aqi])
+        XCTAssertNil(w.hours.first(where:{$0.start==start})?[.aqi])
+        XCTAssertEqual(w.hour(start+30)?[.aqi],80)
+        XCTAssertEqual(w.hour(start+90)?[.aqi],65)
+        XCTAssertNil(w.hour(start+101)?[.aqi])
+        XCTAssertNil(w.hours.first(where:{$0.start==start+120})?[.aqi])
+        XCTAssertEqual(w.visibleReports(w.now).filter{$0.label=="空氣品質"}.count,1)
+        XCTAssertTrue(cached.usableCache(for:w.city,at:cached.fetched+1439))
+        XCTAssertFalse(cached.usableCache(for:w.city,at:cached.fetched+1440))
+        XCTAssertFalse(cached.usableCache(for:w.city,at:cached.fetched-1))
+        cached.city=Place.cities[1]
+        w.reports=[]
+        w.installAirReadings(from:cached)
+        XCTAssertNil(w.hour(start+30)?[.aqi])
+    }
     func testWindows() {
         let w=Weather.demo()
         XCTAssertNotNil(w.radar(w.now+120))
