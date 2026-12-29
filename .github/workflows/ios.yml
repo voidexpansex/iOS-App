@@ -1,0 +1,35 @@
+name: Mist iOS 26
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios.yml'
+      - 'Mist.xcodeproj/**'
+      - 'Sources/**'
+      - 'Widgets/**'
+      - 'Config/**'
+      - 'Engine/**'
+      - 'Design/**'
+      - 'Tests/**'
+      - 'UITests/**'
+      - 'Samples/OpenMeteo.json'
+      - 'Tools/ios-test.sh'
+permissions:
+  contents: read
+concurrency:
+  group: mist-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    if: github.repository == 'voidexpansex/iOS-App' && !github.event.repository.private
+    runs-on: macos-26
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test on iPhone 17 Pro Max
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+        run: bash Tools/ios-test.sh
