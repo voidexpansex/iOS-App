@@ -1,3 +1,7 @@
+test_common_exclusions_independent_of_success (test_backtest.MatchedReplay.test_common_exclusions_independent_of_success) ... ok
+test_lead_boundaries (test_backtest.MatchedReplay.test_lead_boundaries) ... ok
+test_missing_not_dry (test_backtest.MatchedReplay.test_missing_not_dry) ... ok
+test_transitions_do_not_cross_gaps_or_cases (test_backtest.MatchedReplay.test_transitions_do_not_cross_gaps_or_cases) ... ok
 test_bounds (test_radar.RadarTests.test_bounds) ... ok
 test_clear (test_radar.RadarTests.test_clear) ... ok
 test_coords (test_radar.RadarTests.test_coords) ... ok
@@ -17,6 +21,6 @@ test_parser (test_sources.TestInputs.test_parser) ... ok
 test_point_fixture (test_sources.TestInputs.test_point_fixture) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 4.688s
+Ran 21 tests in 2.940s
 
 OK

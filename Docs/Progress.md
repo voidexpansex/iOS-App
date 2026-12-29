@@ -15,3 +15,8 @@
 ## 12/30 · 原生建置與跨指標選時
 
 [首次 GitHub Actions 建置](https://github.com/voidexpansex/iOS-App/actions/runs/52639719249) 確認 macOS 執行環境可啟動 Xcode 26.6 及指定模擬器。首頁警特報字串超出 Swift 型別檢查時間，已拆開資訊區與日期格式化。詳情新增指標切換列，可保留 17 時並直接切換紫外線、能見度及氣壓。已補原生 UI 測試、離線情境截圖與大字體驗收入口。追蹤 [最新測試](https://github.com/voidexpansex/iOS-App/actions/workflows/ios.yml)。
+
+## 12/30 · 雷達回測與預覽驗收
+
+- 修正三種方法可比樣本數不一的問題，現在同時顯示各自有效樣本與三法共同樣本。缺幀、無法起報均列入排除。新增四項回歸測試，[21 項測試](EngineTests.txt) 通過，[兩次回放](Backtest.txt) 結果一致。資料來自一段歷史回波，無法代替雨量站驗證。
+- 通用 Phone 互動預覽完成「17 時 → 全部指標 → 紫外線 → 能見度 → 氣壓 → 現在」，重啟後再次選時成功。
