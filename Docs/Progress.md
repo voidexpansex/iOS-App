@@ -10,4 +10,4 @@
 |生活|裝置端模型選擇適用建議、規則問答、通知、動態島與鎖定畫面。|驗證真機權限、啟用、逾時、背景過期與字級。|
 |交付|同源 SwiftUI 子集可互動，提供 Xcode 專案和測試。|在 Mac 上依 README 跑正式 Scheme。|
 
-雲端是 Linux，無 Apple SDK、Xcode、CoreSimulator、簽章，無指定機型。SwiftUI 預覽的通過範圍見 [Validation.md](Validation.md)。正式 iOS 驗收仍待進行。未上架、未推送、未配置付費服務。
+雲端是 Linux，無 Apple SDK、Xcode、CoreSimulator、簽章，無指定機型。SwiftUI 預覽的通過範圍見 [Validation.md](Validation.md)。正式 iOS 驗收仍待進行。依後續指示遷移至 GitHub。未上架、未配置付費服務。
