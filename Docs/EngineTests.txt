@@ -1,0 +1,22 @@
+test_bounds (test_radar.RadarTests.test_bounds) ... ok
+test_clear (test_radar.RadarTests.test_clear) ... ok
+test_coords (test_radar.RadarTests.test_coords) ... ok
+test_duplicate (test_radar.RadarTests.test_duplicate) ... ok
+test_gap (test_radar.RadarTests.test_gap) ... ok
+test_gauge (test_radar.RadarTests.test_gauge) ... ok
+test_latency (test_radar.RadarTests.test_latency) ... ok
+test_missing (test_radar.RadarTests.test_missing) ... ok
+test_stale (test_radar.RadarTests.test_stale) ... ok
+test_stationary (test_radar.RadarTests.test_stationary) ... ok
+test_translation (test_radar.RadarTests.test_translation) ... ok
+test_two_bands (test_radar.RadarTests.test_two_bands) ... ok
+test_archive (test_sources.TestInputs.test_archive) ... ok
+test_causal_split (test_sources.TestInputs.test_causal_split) ... ok
+test_model (test_sources.TestInputs.test_model) ... ok
+test_parser (test_sources.TestInputs.test_parser) ... ok
+test_point_fixture (test_sources.TestInputs.test_point_fixture) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 4.688s
+
+OK

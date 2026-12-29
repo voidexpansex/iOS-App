@@ -67,7 +67,7 @@ struct Preferences:Codable, Equatable {
     var warmth = 1, depart = 7, returnAt = 17
     var favorites = Array(Place.cities.prefix(3))
     var notify = false, activity = false, lead = 20, threshold = 0.5, quietStart = 22, quietEnd = 6
-    var notifyEnd = true, notifyStrong = true
+    var notifyStart = true, notifyEnd = true, notifyStrong = true
     var watch = Place.cities[0]
     func value(_ v:Double?,_ m:Metric) -> String {
         guard let v else { return "—" }
@@ -81,6 +81,12 @@ struct Hour:Codable, Equatable {
     var chance:Double?, gust:Double?, direction:Double?, low:Double?, middle:Double?, high:Double?
     var code:Int?
     subscript(_ metric:Metric) -> Double? { values[metric.rawValue] }
+    var symbol:String {
+        if (code ?? 0)>=95 {return "cloud.bolt.rain.fill"}
+        if (code ?? 0)>=50 {return "cloud.rain.fill"}
+        if (self[.sun] ?? 0)<0 {return (self[.cloud] ?? 0)>50 ? "cloud.moon.fill":"moon.fill"}
+        return (self[.cloud] ?? 0)>65 ? "cloud.fill":"sun.max.fill"
+    }
     var sky:String {
         guard let c = code else { return "暫無資料" }
         if c >= 95 { return "雷陣雨" }
@@ -97,6 +103,7 @@ struct Report:Codable, Equatable {
     var issued:Int?
     var link:String?
     var coordinate:Place?
+    var reading:Double?
     func valid(_ t:Int) -> Bool { t >= start && t < end }
 }
 struct RainSeries:Codable, Equatable {
@@ -108,6 +115,7 @@ struct RainSeries:Codable, Equatable {
         let i = t-base
         return rates.indices.contains(i) ? rates[i] : nil
     }
+    func complete(from t:Int)->Bool { (0...60).allSatisfy{rate(t+$0) != nil} }
     func events(from t:Int, threshold:Double = 0.3) -> [(Int,Int?)] {
         var result:[(Int,Int?)] = []
         var start:Int?, wet = 0, dry = 0
@@ -135,21 +143,27 @@ struct RainSeries:Codable, Equatable {
 struct Weather:Codable {
     var city:Place, now:Int, fetched:Int, scenario:Int
     var hours:[Hour] = []
+    var elevation:Double?
     var rain:RainSeries?
     var reports:[Report] = []
     var status:[String] = []
     var source:String { scenario >= 0 ? "模擬" : "Open-Meteo · Best Match" }
     var today:Int { TW.midnight(now) }
-    var old:Bool { scenario < 0 && now-fetched > 180 }
-    func hour(_ t:Int) -> Hour? { hours.first { $0.start <= t && t < $0.start+60 } }
+    var old:Bool { scenario < 0 && fetched>0 && now-fetched > 180 }
+    func hour(_ t:Int) -> Hour? {
+        guard var row=hours.first(where:{ $0.start<=t && t<$0.start+60 }) else {return nil}
+        if t>now {row.values[Metric.aqi.rawValue]=nil}
+        else if scenario<0 {row.values[Metric.aqi.rawValue]=reports.last{$0.label=="空氣品質" && $0.valid(t)}?.reading}
+        return row
+    }
     func day(_ i:Int) -> [Hour] { hours.filter { TW.midnight($0.start) == today+1440*i } }
     func next(_ t:Int) -> [Hour] { hours.filter { $0.start >= t-t%60 && $0.start < t-t%60+1440 } }
     func radar(_ t:Int) -> RainSeries? {
-        guard let r = rain, now-r.observed <= 20, t >= r.base, t <= r.base+120 else { return nil }
+        guard let r = rain, now-r.observed <= 20, t >= r.base, t <= r.base+120, r.observed <= now else { return nil }
         return r
     }
     func rainTitle(_ t:Int) -> String {
-        if let r = radar(t), r.rate(t+60) != nil { return r.summary(t) }
+        if let r = radar(t), r.complete(from:t) { return r.summary(t) }
         if let p = hour(t)?.chance { return "逐時降雨機率 \(num(p))%" }
         return "暫無降雨推估"
     }

@@ -1,3 +1,13 @@
-# 晴隙開發紀錄
+# 晴隙 Mist 開發進度
 
-需求原文保留在 Requirements.md。新建 SwiftUI 專案，iOS 26，僅 iPhone。雲端 Linux 沒有 CoreSimulator、Xcode 或 iPhone 17 Pro Max；使用者同意另開 SwiftUI 通用畫布。已完成三案與第一版展示。已讀實際中央氣象署 XML 檔頭，已取得 12 幀，將以保留時序的小樣本檢查引擎。原生仍待驗證。
+正式需求原文見 [Requirements.md](Requirements.md)。從空目錄新建，個人使用。後續指示優先，通用 Phone 預覽可接受，四個分頁只取材第一支錄影的操作方式。另兩支只參考星軌和雲景。API 金鑰在 App 內輸入。
+
+|階段|實作與現況|待辦|
+|---|---|---|
+|設計|三套 SwiftUI 首頁／UV 草稿。採光影、時間線，主分頁自繪。|實機測對比、效能和材質。|
+|日常|離線八情境，定位、收藏、當地時間、逐時、七日、12 指標、觀測與備援、Keychain。|用本人金鑰驗證目前 CWA 及 AQX 回應，測拒絕定位。|
+|短時|C 解碼、運動估計、時效檢核、雨量校正、MapKit、ECMWF 匯入、回測工具。|不同天氣及測站真值校準、外島、行動網路成本。|
+|生活|裝置端模型選擇適用建議、規則問答、通知、動態島與鎖定畫面。|驗證真機權限、啟用、逾時、背景過期與字級。|
+|交付|同源 SwiftUI 子集可互動，提供 Xcode 專案和測試。|在 Mac 上依 README 跑正式 Scheme。|
+
+雲端是 Linux，無 Apple SDK、Xcode、CoreSimulator、簽章，無指定機型。SwiftUI 預覽的通過範圍見 [Validation.md](Validation.md)。正式 iOS 驗收仍待進行。未上架、未推送、未配置付費服務。

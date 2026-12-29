@@ -1,8 +1,9 @@
 import Foundation
 
 extension Weather {
+    static let initial = Weather.demo()
     static func demo(_ scene:Int = 0,_ city:Place = Place.cities[0]) -> Weather {
-        let midnight = 29690880 // 2026/06/15 Asia/Taipei
+        let midnight = 29690880 + (scene==3 ? 6*1440:0) // 月相展示為 6 月 21 日
         let now = midnight + (scene == 3 ? 23*60+30 : 14*60)
         var w = Weather(city:city,now:now,fetched:now-(scene == 5 ? 245:4),scenario:scene)
         let offset = min(4,abs(Int((city.lat-24.08)*2)))
@@ -17,7 +18,7 @@ extension Weather {
             let temp = 26.5+3.5*crest+bias-(wet && h != 14 ? 2:0)
             let humidity = min(99,74-12*crest+(wet ? 11:0))
             let wind = Double(6+(h*3+offset)%9+(wet ? 4:0))
-            let cloud:Double = wet ? 84 : (scene == 1 ? 11:42)
+            let cloud:Double = wet ? (h==14 && scene==0 ? 59:87) : (scene == 1 ? 11:42)
             let rain:Double = wet ? [0.8,2.2,0.6,3.8][h%4] : 0
             let air:Double? = t > now ? nil : Double((scene == 4 ? 146:43)+h%8)
             let uv = day*(wet ? 4:10)
@@ -37,7 +38,7 @@ extension Weather {
             }
             w.rain = RainSeries(observed:now-(scene == 7 ? 50:8),base:now,rates:rates,spread:5,confidence:"模擬雨帶 · 未校準")
         }
-        w.status = [scene == 5 ? "無網路 · 離線快取" : "固定展示資料 · 2026/6/15",scene == 7 ? "雷達已過期" : "所有讀數與預報皆為模擬"]
+        w.status = [scene == 5 ? "無網路 · 離線快取" : "固定展示資料 · 2026/"+TW.date(now),scene == 7 ? "雷達已過期" : "所有讀數與預報皆為模擬"]
         return w
     }
 }

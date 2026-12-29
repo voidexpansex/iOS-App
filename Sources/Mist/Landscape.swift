@@ -1,81 +1,155 @@
 import SwiftUI
 import Foundation
 
-let ink = Color(red:0.035,green:0.19,blue:0.21)
-let tide = Color(red:0.02,green:0.40,blue:0.42)
-let paper = Color(red:0.968,green:0.972,blue:0.948)
-let foam = Color(red:0.64,green:0.91,blue:0.84)
+let deep = Color(red:0.034,green:0.16,blue:0.205)
+let foam = Color(red:0.60,green:0.892,blue:0.888)
 let gold = Color(red:1,green:0.78,blue:0.37)
+#if os(iOS)
+import UIKit
+let ink = Color(uiColor:.label)
+let paper = Color(uiColor:.systemBackground)
+let field = Color(uiColor:.secondarySystemBackground)
+let tide = Color(uiColor:UIColor { traits in
+    if traits.accessibilityContrast == .high { return .label }
+    return traits.userInterfaceStyle == .dark ? .systemMint:UIColor(red:0.0,green:0.36,blue:0.41,alpha:1)
+})
+let onTint = paper
+#else
+let paper = Color(red:0.963,green:0.976,blue:0.98)
+let ink = deep
+let field = Color.white
+let onTint = Color.white
+let tide = Color(red:0,green:0.365,blue:0.41)
+#endif
 
 struct Landscape:View {
     let hour:Hour?
     let minute:Int
-    var drift:Double = 0
-    var night:Bool { (hour?[.sun] ?? -1) < -4 }
+    var animated:Bool
+#if os(iOS)
+    @Environment(\.scenePhase) var scene
+    @Environment(\.accessibilityReduceMotion) var reduced
+    @State private var shiftTime = Date.distantPast
+    @State var visible = false
+    var live:Bool {
+        animated && !reduced && visible && scene == .active && !ProcessInfo.processInfo.isLowPowerModeEnabled && ProcessInfo.processInfo.thermalState.rawValue < 2
+    }
+#endif
+    var body:some View {
+#if os(iOS)
+        TimelineView(.animation(minimumInterval:(hour?[.rain] ?? 0)>0 ? 1/24:1/12,paused:!live)) { tick in
+            Sky(hour:hour,minute:minute,drift:live ? tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:3600):0,
+                shift:live ? max(0,1-tick.date.timeIntervalSince(shiftTime)/0.85):0)
+        }.onChange(of:minute/60) { shiftTime=Date() }.onAppear { visible=true }.onDisappear { visible=false }
+#else
+        Sky(hour:hour,minute:minute,drift:0)
+#endif
+    }
+}
+
+struct Sky:View {
+    let hour:Hour?
+    let minute:Int
+    var drift:Double
+    var shift:Double = 0
+    var night:Bool { (hour?[.sun] ?? 1) < -4 }
+    static func zenith(_ hour:Hour?) -> Color {
+        if (hour?[.sun] ?? 1) < -4 {return Color(red:0.037,green:0.077,blue:0.157)}
+        let c = (hour?[.cloud] ?? 60)/100
+        return Color(red:0.43+c*0.28,green:0.755+c*0.04,blue:0.94-c*0.087)
+    }
     var body:some View {
         let mist = min(1,(hour?[.cloud] ?? 70)/100)
-        let rain = hour?[.rain] ?? 0
-        let top = night ? Color(red:0.025,green:0.10,blue:0.18) : Color(red:0.51+mist*0.29,green:0.83+mist*0.05,blue:0.91-mist*0.03)
-        let sky = night ? Color(red:0.20,green:0.38,blue:0.44) : Color(red:1,green:0.935,blue:0.75)
+        let rain = (hour?.code ?? 0)>=50 ? (hour?[.rain] ?? 0):0
+        let top = Self.zenith(hour)
+        let alt = (hour?[.sun] ?? 0)/90
+        let light = night ? Color(red:0.19,green:0.31,blue:0.48):Color(red:1,green:0.925-mist*0.035,blue:0.77+mist*0.05)
         GeometryReader { g in
-            let w = g.size.width
-            let h = g.size.height
-            let sx = w*0.765
-            let sy = h*(0.48-0.19*max(0,(hour?[.sun] ?? 0)/90))
+            let w = g.size.width, h = g.size.height
+            let sx = w*(0.74+0.066*sin(Double(minute%1440)/160))
+            let sy = h*(0.49-0.26*max(0,alt))
             ZStack {
-                LinearGradient(colors:[top,sky,sky],startPoint:.top,endPoint:.bottom)
-                ForEach(0..<6,id:\.self) { j in
-                    let s = CGFloat(94+j*31)
-                    Circle().fill(night ? Color.white.opacity(0.025) : gold.opacity(0.09))
-                        .frame(width:s,height:s).position(x:sx,y:sy)
-                }
-                Circle().fill(night ? Color.white : Color(red:1,green:0.79,blue:0.39))
-                    .frame(width:84,height:84).position(x:sx,y:sy)
+                LinearGradient(colors:[top,top,light,light],startPoint:UnitPoint(x:0.5,y:-0.27),endPoint:UnitPoint(x:0.5,y:0.91))
+#if os(iOS)
+                Rectangle().fill(Color.white)
+                    .colorEffect(ShaderLibrary.terrain(.float2(g.size),.float(drift),.float(mist),.float(rain),
+                        .float2(CGPoint(x:sx,y:sy)),.float(alt),.float(Astro.phase(minute)),
+                        .float(hour?[.wind] ?? 0),.float(hour?[.visibility] ?? 25),.float(shift)))
+#else
+                RadialGradient(colors:[Color.white.opacity(night ? 0.32:0.98),gold.opacity(night ? 0:0.32),light.opacity(0)],center:UnitPoint(x:0.76,y:night ? 0.49:0.33),startRadius:8,endRadius:134)
+
                 if night {
-                    Circle().fill(top).frame(width:80,height:80).position(x:sx+CGFloat(Astro.phase(minute)*126-63),y:sy-10)
+
                     Path { p in
-                        for j in 0..<52 {
+                        for j in 0..<54 {
                             let x = w*CGFloat((j*31)%97)/97
-                            let y = h*CGFloat((j*73)%101)/180
-                            p.addEllipse(in:CGRect(x:x,y:y,width:1.7,height:1.7))
+                            let y = h*CGFloat((j*73)%101)/181
+                            p.addEllipse(in:CGRect(x:x,y:y,width:1.6,height:1.6))
                         }
-                    }.fill(Color.white.opacity(0.7))
+                    }.fill(Color.white.opacity(0.68))
                 }
-                ForEach(0..<2,id:\.self) { row in
-                    Path { p in
-                        for j in 0..<6 {
-                            let x = CGFloat(j*37-35+row*47)+CGFloat(drift)
-                            let y = CGFloat(16.0*sin(Double(j)*0.45+Double(row)))
-                            let y0 = h*0.4+CGFloat(row*16)
-                            p.addEllipse(in:CGRect(x:x,y:y+y0,width:128,height:CGFloat((j*37)%20+13)))
-                        }
-                    }.fill(Color.white.opacity((night ? 0.035:0.22)*mist))
+                Moon(phase:night ? Astro.phase(minute):0.5)
+                    .fill(night ? Color(red:0.99,green:0.965,blue:0.843):Color.white)
+                    .frame(width:49,height:49).position(x:sx,y:sy)
+                    .opacity(rain>0 ? 0.12:0.97)
+                ForEach(0..<5,id:\.self) { row in
+                    let white = night ? Color(red:0.35,green:0.44,blue:0.59):Color.white
+                    let shade = night ? top:Color(red:0.32,green:0.46,blue:0.60)
+                    Bank(layer:row).fill(LinearGradient(colors:[white,white.opacity(0.8),shade.opacity(0.37),white.opacity(0.09),white.opacity(0)],startPoint:.top,endPoint:.bottom))
+                        .frame(height:h*0.37).opacity((night ? 0.5:0.76)*mist)
+                        .position(x:w/2,y:h*(0.25+Double(row)*0.102))
                 }
-                ForEach(0..<5,id:\.self) { k in
-                    Ridge(layer:k).fill(ink.opacity(0.18+Double(k)*0.155))
+                ForEach(0..<4,id:\.self) { k in
+                    Ridge(layer:k).fill(LinearGradient(colors:[deep.opacity(0.17+Double(k)*0.178),light.opacity(0.15),deep],startPoint:.top,endPoint:.bottom))
                 }
-                Path { path in
-                    for i in 0..<4 {
-                        let x = w*0.56+CGFloat(i*16)
-                        let y = h*0.39-CGFloat(i%3*9)
-                        path.move(to:CGPoint(x:x-6,y:y-2))
-                        path.addQuadCurve(to:CGPoint(x:x,y:y+2),control:CGPoint(x:x-2,y:y-2))
-                        path.addQuadCurve(to:CGPoint(x:x+6,y:y-2),control:CGPoint(x:x+2,y:y-3))
-                    }
-                }.stroke(ink.opacity(0.65),lineWidth:1.3)
                 if rain > 0 {
                     Path { p in
-                        for j in 0..<Int(min(140,30+rain*26)) {
+                        for j in 0..<Int(min(160,36+rain*32)) {
                             let x = w*CGFloat((j*71)%191)/191
-                            let y = (h*CGFloat((j*57)%157)/157+CGFloat(drift*4)).truncatingRemainder(dividingBy:h+1)
+                            let y = h*CGFloat((j*57)%157)/157
                             p.move(to:CGPoint(x:x,y:y))
                             p.addLine(to:CGPoint(x:x-4,y:y+CGFloat(8+rain)))
                         }
-                    }.stroke(Color.white.opacity(0.48),lineWidth:1)
+                    }.stroke(Color.white.opacity(0.46),lineWidth:0.8)
                 }
-                LinearGradient(colors:[ink.opacity(0),ink],startPoint:UnitPoint(x:0.5,y:0.68),endPoint:.bottom)
+#endif
+                LinearGradient(colors:[(night ? Color.black:Color.white).opacity(0.13),Color.clear],startPoint:.leading,endPoint:.trailing)
+                LinearGradient(colors:[deep.opacity(0),deep.opacity(0.73),deep],startPoint:UnitPoint(x:0.5,y:0.56),endPoint:.bottom)
             }
         }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+struct Moon:Shape {
+    var phase:Double
+    func path(in rect:CGRect)->Path {
+        var p=Path()
+        let right = phase<0.5 ? 1.0 : -1.0
+        for j in 0...64 {
+            let angle=Double(j)*Double.pi/32
+            let dx=sin(angle)*right*(j>32 ? -cos(phase*2*Double.pi):1)
+            let dot=CGPoint(x:rect.midX+dx*rect.width/2,y:rect.midY-cos(angle)*rect.height/2)
+            if j==0 {p.move(to:dot)} else {p.addLine(to:dot)}
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+struct Bank:Shape {
+    var layer:Int
+    func path(in rect:CGRect) -> Path {
+        var p = Path()
+        let l = Double(layer)
+        p.move(to:CGPoint(x:0,y:rect.height))
+        for j in 0...68 {
+            let x=Double(j)/68
+            let swell=cos(6*x+2.41*l)*0.137+sin(17*x-3.1*l)*0.076
+            let tops=abs(cos(10*x+1.9*l))*0.1+abs(sin(36*x-l))*0.043
+            let edge=0.34+swell-tops+cos(102*x+l)*0.012
+            p.addLine(to:CGPoint(x:x*rect.width,y:edge*rect.height))
+        }
+        p.addLine(to:CGPoint(x:rect.width,y:rect.height))
+        p.closeSubpath()
+        return p
     }
 }
 struct Ridge:Shape {
@@ -83,12 +157,12 @@ struct Ridge:Shape {
     func path(in rect:CGRect) -> Path {
         var p = Path()
         p.move(to:CGPoint(x:0,y:rect.height))
-        for j in 0...56 {
-            let x = Double(j)/56
+        for j in 0...53 {
+            let x = Double(j)/53
             let l = Double(layer)
             let side = layer%2 == 0 ? 1-x : x
-            let base = 0.51+0.068*l+0.18*side
-            let ripple = sin(x*12+l*2.2)*0.043+cos(x*21+l)*0.014+sin(x*53-l)*0.009+cos(x*237+l)*0.004
+            let base = 0.51+0.087*l+0.159*side
+            let ripple = sin(x*12+l*2.2)*0.043+cos(x*21+l)*0.014+sin(x*53-l)*0.01+cos(x*237+l)*0.006
             p.addLine(to:CGPoint(x:rect.width*x,y:rect.height*(base+ripple)))
         }
         p.addLine(to:CGPoint(x:rect.width,y:rect.height))
