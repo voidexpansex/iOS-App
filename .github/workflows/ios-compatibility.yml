@@ -1,0 +1,35 @@
+name: Mist iOS 26.2 compatibility
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mist-compatibility-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  simulator:
+    if: github.repository == 'voidexpansex/iOS-App' && !github.event.repository.private
+    runs-on: macos-15
+    timeout-minutes: 18
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test on iPhone 17 Pro Max
+        run: bash Tools/ios-test.sh
+      - name: Collect only selected offline screenshots
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/Mist.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Mist.xcresult" --output-path "$RUNNER_TEMP/attachments"
+            python3 Tools/review.py "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/review"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: Mist-offline-review
+          path: ${{ runner.temp }}/review/*.png
+          if-no-files-found: ignore
+          retention-days: 1
