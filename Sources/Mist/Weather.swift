@@ -150,10 +150,14 @@ struct Weather:Codable {
     var source:String { scenario >= 0 ? "模擬" : "Open-Meteo · Best Match" }
     var today:Int { TW.midnight(now) }
     var old:Bool { scenario < 0 && fetched>0 && now-fetched > 180 }
+    func airReport(_ t:Int) -> Report? {
+        guard t<=now else {return nil}
+        return reports.filter{$0.label=="空氣品質" && $0.valid(t)}.max{$0.start<$1.start}
+    }
     func hour(_ t:Int) -> Hour? {
         guard var row=hours.first(where:{ $0.start<=t && t<$0.start+60 }) else {return nil}
         if t>now {row.values[Metric.aqi.rawValue]=nil}
-        else if scenario<0 {row.values[Metric.aqi.rawValue]=reports.last{$0.label=="空氣品質" && $0.valid(t)}?.reading}
+        else if scenario<0 {row.values[Metric.aqi.rawValue]=airReport(t)?.reading}
         return row
     }
     func day(_ i:Int) -> [Hour] { hours.filter { TW.midnight($0.start) == today+1440*i } }

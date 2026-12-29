@@ -29,7 +29,7 @@ enum Keys {
         } else if status != errSecSuccess {throw Fault.credential}
     }
 }
-@MainActor @Observable final class Device:NSObject, CLLocationManagerDelegate {
+@MainActor @Observable final class Device:NSObject, @MainActor CLLocationManagerDelegate {
     var archive:Archive?
     var model:ModelGrid?
     var locationMessage="可直接搜尋，只有點選定位才會請求權限。"

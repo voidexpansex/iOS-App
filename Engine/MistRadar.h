@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MIST_RADAR_H
+#define MIST_RADAR_H
 #include <stdint.h>
 
 // All times Unix minutes, x east, y north. XML buffer must be NUL-terminated.
@@ -19,3 +20,4 @@ int mist_predict(const float *fields, int w, int h, const int64_t *times, int n,
                  double distanceKM, double elevationDelta, int gaugeAge,
                  Motion *motion, float *rates, int length);
 float mist_rate(float dbz);
+#endif

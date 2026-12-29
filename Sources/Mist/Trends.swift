@@ -151,7 +151,8 @@ extension MistView {
                 let sun = rows.filter { ($0[.uv] ?? 0)>=3 }
                 if let a=sun.first,let b=sun.last { line("加強防曬",clock(a.start)+" – "+clock(b.start+60)) }
             } else if metric == .visibility {
-                line("低於 2 km","\(rows.filter{($0[.visibility] ?? 99)<2}.count) 小時")
+                let distances=rows.compactMap{$0[.visibility]}
+                line("低於 2 km",distances.isEmpty ? "缺測":"\(distances.filter{$0<2}.count) 小時（共 \(distances.count) 筆）")
             } else if metric == .pressure {
                 if let a=h?[.pressure],let b=data.hour(time-180)?[.pressure] { line("近 3 小時",num(a-b,precise:true)+" hPa") }
             } else if metric == .humidity || metric == .dew {
@@ -197,7 +198,35 @@ extension MistView {
                 }
             }
             ForEach(data.reports.filter{$0.valid(time) && (time<=data.now || $0.label=="鄉鎮預報") && ($0.label==metric.title || $0.label=="鄉鎮預報")},id:\.text) { r in
-                Text(r.source+" · "+TW.date(r.start)+" "+clock(r.start)+"–"+TW.date(r.end)+" "+clock(r.end)+"\n"+r.text).font(.subheadline)
+                Text(reportText(r)).font(.subheadline)
+            }
+        }
+    }
+    func detailSource(_ m:Metric) -> String {
+        if m == .sun {return "本機天文估算 · "+TW.date(time)}
+        if m == .aqi && data.scenario<0 {
+            if let report=data.airReport(time) {return report.source+" · "+TW.date(report.start)+" "+clock(report.start)+" 觀測"}
+            return "環境部 AQX_P_432 · 所選時間沒有有效觀測"
+        }
+        guard data.fetched>0 else {return data.source+" · 尚未取得"}
+        return data.source+" · "+TW.date(data.fetched)+" "+clock(data.fetched)+" 更新"
+    }
+    var metricBar:some View {
+        ScrollView(.horizontal,showsIndicators:false) {
+            HStack(spacing:20) {
+                ForEach([Metric.uv,.visibility,.pressure,.temp,.feel,.rain,.humidity,.dew,.wind,.cloud,.aqi,.sun],id:\.rawValue) { m in
+                    let chosen=page==4 && metric==m
+                    Button { detail(m) } label:{
+                        VStack(spacing:5) {
+                            Text(m.title).font(.subheadline).bold()
+                            Capsule().fill(chosen ? tide:Color.clear).frame(height:3)
+                        }.fixedSize(horizontal:true,vertical:false).frame(minHeight:44)
+                    }.foregroundColor(chosen ? tide:ink)
+#if os(iOS)
+                    .accessibilityIdentifier("metric-\(m.rawValue)")
+                    .accessibilityAddTraits(chosen ? .isSelected:[])
+#endif
+                }
             }
         }
     }
@@ -206,6 +235,7 @@ extension MistView {
         let active = page == 6 ? Metric.temp:metric
         return VStack(alignment:.leading,spacing:13) {
             calendar
+            metricBar
             HStack {
                 Text(prefs.value(h?[active],active)).font(.largeTitle).bold()
                 Spacer()
@@ -229,12 +259,14 @@ extension MistView {
                     line(TW.date(data.today+j*1440),peak(data.day(j),active,true))
                 }
             }
-            Text((active == .sun ? "本機天文估算" : active == .aqi ? (data.scenario < 0 ? "環境部 AQX_P_432":"模擬測站") : data.source)+" · "+TW.date(data.fetched)+" "+clock(data.fetched)+" 更新").font(.caption)
-            Text("逐時資料").font(.headline)
+            Text(detailSource(active)).font(.caption)
+            Button {showingHours.toggle()} label:{line("逐時資料 · \(rows.count) 筆",showingHours ? "收合":"展開  ﹀")}
+            if showingHours {
             ForEach(rows,id:\.start) { r in
                 Button { select(r.start) } label:{
                     line(clock(r.start),prefs.value(r[active],active)+(active == .wind ? "  "+num(r.direction)+"°" : active == .rain ? "  "+num(r.chance)+"%":""))
                 }
+            }
             }
         }.padding(20)
     }

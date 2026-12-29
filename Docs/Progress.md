@@ -11,3 +11,7 @@
 |交付|同源 SwiftUI 子集可互動，提供 Xcode 專案和測試。|在 Mac 上依 README 跑正式 Scheme。|
 
 雲端是 Linux，無 Apple SDK、Xcode、CoreSimulator、簽章，無指定機型。SwiftUI 預覽的通過範圍見 [Validation.md](Validation.md)。正式 iOS 驗收仍待進行。依後續指示遷移至 GitHub。未上架、未配置付費服務。
+
+## 12/30 · 原生建置與跨指標選時
+
+[首次 GitHub Actions 建置](https://github.com/voidexpansex/iOS-App/actions/runs/52639719249) 確認 macOS 執行環境可啟動 Xcode 26.6 及指定模擬器。首頁警特報字串超出 Swift 型別檢查時間，已拆開資訊區與日期格式化。詳情新增指標切換列，可保留 17 時並直接切換紫外線、能見度及氣壓。已補原生 UI 測試、離線情境截圖與大字體驗收入口。追蹤 [最新測試](https://github.com/voidexpansex/iOS-App/actions/workflows/ios.yml)。

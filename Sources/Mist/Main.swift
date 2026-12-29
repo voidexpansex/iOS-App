@@ -25,6 +25,7 @@ struct MistView:View {
     @State var forecastReady = false
 #endif
     @State var expanded = false
+    @State var showingHours = false
     @State var generated = ""
     @State var slot = 0
     @State var pinned = false
@@ -44,13 +45,23 @@ struct MistView:View {
     var imported:ModelGrid? {device.model}
 #endif
     var time:Int { data.now+offset }
-    var day:Int { (time-data.today)/1440 }
+    var day:Int { (TW.midnight(time)-data.today)/1440 }
     var h:Hour? { data.hour(time) }
     var dark:Bool { (h?[.sun] ?? 1) < -4 }
     var title:String { ["今天","地點","雷達","設定",metric.title,"天氣問答","逐日預報","外出建議"][page] }
     func clock(_ t:Int) -> String { TW.time(t,prefs.twelve) }
-    func select(_ t:Int) { offset = min(data.today+10079,max(data.today,t))-data.now }
-    func detail(_ m:Metric) { metric = m; page = 4 }
+    func select(_ t:Int) {
+        let target=min(data.today+10079,max(min(data.today,TW.midnight(time)),t))
+        playing=false
+        offset=target-data.now
+        if (0..<24).contains(target/60-data.now/60) {slot=(target/60-data.now/60)/6}
+    }
+    func goNow() {
+        playing=false
+        offset=0
+        slot=0
+    }
+    func detail(_ m:Metric) { showingHours=false;metric=m;page=4 }
     func change(_ i:Int,_ c:Place) { offset = 0; playing = false; page = 0; answer = ""; slot = 0; mapPoint = nil; search = ""; found = []; generated = ""
 #if os(iOS)
         cancelLive()
@@ -74,9 +85,9 @@ struct MistView:View {
                         Spacer()
                         Text(title).bold()
                         Spacer()
-                        Button("現在") { offset = 0; playing = false }
+                        Button("現在") { goNow() }
                     }.padding(.horizontal,20).frame(height:48)
-                    Text("\(data.city.name)   \(TW.date(time))  \(clock(time))   ·   \(data.scenario >= 0 ? "模擬" : "預報")").font(.caption)
+                    Text("\(data.city.name)   \(TW.date(time))  \(clock(time))   ·   \(data.scenario >= 0 ? "模擬" : (offset == 0 ? "現在" : offset < 0 ? "過去":"預報"))").font(.caption)
                 }
                 else if pinned {
                     HStack {
@@ -84,7 +95,7 @@ struct MistView:View {
                         Spacer()
                         Text(TW.date(time)+" "+clock(time)).font(.subheadline)
                         Spacer()
-                        Button("現在") {offset=0}
+                        Button("現在") {goNow()}
                     }.padding(.horizontal,20).frame(height:48).background(paper)
                 }
                 ScrollView {
@@ -151,136 +162,157 @@ struct MistView:View {
     }
     var home:some View {
         LazyVStack(alignment:.leading,spacing:0) {
-            ZStack(alignment:.topLeading) {
-                Landscape(hour:h,minute:time,animated:prefs.motion)
-                VStack(alignment:.leading,spacing:0) {
-                    HStack {
-                        Button { page = 1 } label:{
-                            HStack(spacing:6) { Text(data.city.name).font(.title2).bold().lineLimit(1); Image(systemName:"chevron.down").font(.caption) }
-                        }
-                        Spacer()
-                        Button { page = 3 } label:{
-                            Text((data.scenario >= 0 ? "模擬 · " : "") + (data.fetched>0 ? clock(data.fetched)+" 更新":"來源狀態")).font(.caption)
-                        }
-                    }.frame(height:48)
-                    HStack(alignment:.bottom,spacing:10) {
-                        Button { detail(.temp) } label:{
-                            Text(prefs.value(h?[.temp],.temp)).font(.system(size:prefs.fahrenheit ? 58:86,weight:.light)).minimumScaleFactor(0.65)
-                        }
-                        VStack(alignment:.leading,spacing:5) {
-                            Text(h?.sky ?? "缺測").font(.title3).bold()
-                            Text("體感 "+prefs.value(h?[.feel],.feel)).font(.subheadline)
-                        }.padding(.bottom,14)
-                        Spacer()
-                    }.padding(.top,10)
-                    let temps = data.day(day).compactMap { $0[.temp] }
-                    Text("高 "+prefs.value(temps.max(),.temp)+"    低 "+prefs.value(temps.min(),.temp)).font(.subheadline)
-                    if data.scenario<0,offset==0,let obs=data.reports.first(where:{$0.label=="氣溫" && $0.valid(time)}) {
-                        Text(obs.source+"  "+clock(obs.start)+"  "+obs.text).font(.caption)
-                    }
-                    Spacer()
-                    HStack {
-                        Text(offset == 0 ? "現在   "+clock(time) : TW.date(time)+"  "+clock(time)+"  預報").font(.headline)
-                        Spacer()
-                        if offset != 0 { Button("回到現在") { offset = 0 } }
-                    }.foregroundColor(.white).frame(height:44)
-                }.foregroundColor(dark ? .white : deep).padding(.horizontal,22)
-            }
-#if os(iOS)
-            .frame(height:textSize.isAccessibilitySize ? 448:358)
-#else
-            .frame(height:306)
-#endif
-            VStack(alignment:.leading,spacing:12) {
-                if data.scenario<0 && data.hours.isEmpty {Text(data.status.first ?? "正在更新…")}
-                if data.scenario==5 || data.scenario==7 || data.old {Text(data.scenario==7 ? "雷達過期":"資料過舊 · 僅供參考").foregroundColor(gold)}
-                ForEach(data.reports.filter{$0.label=="警特報" && $0.valid(time)},id:\.text) { a in
-                    Text(a.source+" "+TW.date(a.start)+" "+clock(a.start)+"–"+TW.date(a.end)+" "+clock(a.end)+" "+a.text).foregroundColor(gold)
-#if os(iOS)
-                    if let link=a.link,let url=URL(string:link) {Link("查看官方原文",destination:url)}
-#endif
-                }
-                Button { detail(.rain) } label:{
-                    HStack {
-                        Text(data.rainTitle(time)).font(.title3).bold()
-                        Spacer()
-                        Text("›").font(.title2)
-                    }
-                }
-                if let r = data.radar(time), r.complete(from:time) {
-                    MinuteStrip(series:r,start:time,twelve:prefs.twelve,select:{ select($0) })
-                } else {
-                    Text("無完整雷達推估 · 逐時模式").font(.caption)
-                }
-                Button { page = 7 } label:{
-                    VStack(alignment:.leading,spacing:4) {
-                        Text(generated.isEmpty ? guide.overview:generated).foregroundColor(foam)
-                        Text(guide.outfit+"   ›")
-                    }.font(.subheadline)
-                }.frame(minHeight:40)
-            }.frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,22).padding(.vertical,17).foregroundColor(.white).background(deep)
-            if forecastReady {
-            VStack(alignment:.leading,spacing:15) {
-                HStack {
-                    Text(channel == .wind ? "風速 km/h" : "逐時預報").font(.headline)
-                    Spacer()
-                    ForEach([Metric.temp,.rain,.wind],id:\.rawValue) { m in
-                        Button(m.title) { channel = m }.font(.subheadline).foregroundColor(channel == m ? tide: ink.opacity(0.6))
-                    }
-                }
-                VStack(spacing:2) {
-                    HStack(spacing:8) {
-                        ForEach(Array(data.next(data.now).dropFirst(slot*6).prefix(6)),id:\.start) { a in
-                            Button { if h?.start == a.start {page=6} else {select(a.start)} } label:{
-                                VStack(spacing:10) {
-                                    Text(prefs.twelve ? clock(a.start).replacingOccurrences(of:":00",with:""):TW.two(TW.hour(a.start))+" 時").font(.caption).minimumScaleFactor(0.6)
-                                    HourlyIcon(hour:a).frame(height:20)
-                                    Text(channel == .rain ? num(a.chance)+"%" : channel == .temp ? prefs.value(a[.temp],.temp):num(a[channel])).bold()
-                                }.frame(maxWidth:.infinity).frame(height:93)
-                                    .foregroundColor(h?.start == a.start ? onTint:ink)
-                                    .background(RoundedRectangle(cornerRadius:17).fill(h?.start == a.start ? tide:Color.clear))
-                            }
-                        }
-                    }
-                }
-                .contentShape(Rectangle())
-                .simultaneousGesture(DragGesture(minimumDistance:12).onChanged { v in
-                    guard abs(v.translation.width)>abs(v.translation.height) else {return}
-                    let i=slot*6+max(0,min(5,Int(v.location.x/60)))
-                    let rows=data.next(data.now)
-                    if rows.indices.contains(i) {select(rows[i].start)}
-                })
-                HStack {
-                    Button("‹  前六小時") { slot = (slot+3)%4 }
-                    Spacer()
-                    Text("\(slot+1) / 4").font(.caption)
-                    Spacer()
-                    Button("後六小時  ›") { slot = (slot+1)%4 }
-                }.font(.subheadline)
-                Button {page=6} label:{line(clock(time)+" 時段詳情","全部指標  ›")}
-#if !os(iOS)
-                Button {expanded.toggle()} label:{line("七日預報 · 雷達與指標",expanded ? "收合":"展開  ﹀")}
-#endif
-                if more {
-                Text("七日預報").font(.headline)
-                ForEach(0..<7,id:\.self) { i in
-                    let rows = data.day(i)
-                    let temps = rows.compactMap { $0[.temp] }
-                    Button { select(data.today+i*1440+TW.hour(time)*60); page = 6 } label:{
-                        HStack {
-                            Text(i == 0 ? "今天" : "週"+TW.week(data.today+i*1440))
-                            Spacer()
-                            Text(prefs.value(temps.min(),.temp)+"    —    "+prefs.value(temps.max(),.temp))
-                            Text("›")
-                        }.frame(height:42)
-                    }
-                }
-                extendedHome
-                }
-            }.padding(20)
-            }
+            currentConditions
+            nearTerm
+            if forecastReady { hourlyForecast }
         }.task {forecastReady=true}
     }
+    func reportText(_ r:Report) -> String {
+        let from = TW.date(r.start)+" "+clock(r.start)
+        let until = TW.date(r.end)+" "+clock(r.end)
+        return "\(r.source) · \(from)–\(until)\n\(r.text)"
+    }
+    var currentConditions:some View {
+        ZStack(alignment:.topLeading) {
+            Landscape(hour:h,minute:time,animated:prefs.motion)
+            VStack(alignment:.leading,spacing:0) {
+                HStack {
+                    Button { page = 1 } label:{
+                        HStack(spacing:6) { Text(data.city.name).font(.title2).bold().lineLimit(1); Image(systemName:"chevron.down").font(.caption) }
+                    }.accessibilityLabel(data.city.name)
+                    Spacer()
+                    Button { page = 3 } label:{
+                        Text((data.scenario >= 0 ? "模擬 · " : "") + (data.fetched>0 ? clock(data.fetched)+" 更新":"來源狀態")).font(.caption)
+                    }
+                }.frame(height:48)
+                HStack(alignment:.bottom,spacing:10) {
+                    Button { detail(.temp) } label:{
+                        Text(prefs.value(h?[.temp],.temp)).font(.system(size:prefs.fahrenheit ? 58:86,weight:.light)).minimumScaleFactor(0.65)
+                    }
+                    VStack(alignment:.leading,spacing:5) {
+                        Text(h?.sky ?? "缺測").font(.title3).bold()
+                        Text("體感 "+prefs.value(h?[.feel],.feel)).font(.subheadline)
+                    }.padding(.bottom,14)
+                    Spacer()
+                }.padding(.top,10)
+                let temps = data.day(day).compactMap { $0[.temp] }
+                Text("高 "+prefs.value(temps.max(),.temp)+"    低 "+prefs.value(temps.min(),.temp)).font(.subheadline)
+                if data.scenario<0,offset==0,let obs=data.reports.first(where:{$0.label=="氣溫" && $0.valid(time)}) {
+                    Text(obs.source+"  "+clock(obs.start)+"  "+obs.text).font(.caption)
+                }
+                Spacer()
+                HStack {
+                    Text(offset == 0 ? "現在   "+clock(time) : TW.date(time)+"  "+clock(time)+(offset < 0 ? "  過去":"  預報")).font(.headline)
+                    Spacer()
+                    if offset != 0 { Button("回到現在") { goNow() } }
+                }.foregroundColor(.white).frame(height:44)
+            }.foregroundColor(dark ? .white : deep).padding(.horizontal,22)
+        }
+#if os(iOS)
+        .frame(height:textSize.isAccessibilitySize ? 448:358)
+#else
+        .frame(height:306)
+#endif
+    }
+    var nearTerm:some View {
+        VStack(alignment:.leading,spacing:12) {
+            if data.scenario<0 && data.hours.isEmpty {Text(data.status.first ?? "正在更新…")}
+            if data.scenario==5 || data.scenario==7 || data.old {Text(data.scenario==7 ? "雷達過期":"資料過舊 · 僅供參考").foregroundColor(gold)}
+            ForEach(data.reports.filter{$0.label=="警特報" && $0.valid(time)},id:\.text) { a in
+                Text(reportText(a)).foregroundColor(gold)
+#if os(iOS)
+                if let link=a.link,let url=URL(string:link) {Link("查看官方原文",destination:url)}
+#endif
+            }
+            Button { detail(.rain) } label:{
+                HStack {
+                    Text(data.rainTitle(time)).font(.title3).bold()
+                    Spacer()
+                    Text("›").font(.title2)
+                }
+            }
+            if let r = data.radar(time), r.complete(from:time) {
+                MinuteStrip(series:r,start:time,twelve:prefs.twelve,select:{ select($0) })
+            } else {
+                Text("無完整雷達推估 · 逐時模式").font(.caption)
+            }
+            Button { page = 7 } label:{
+                VStack(alignment:.leading,spacing:4) {
+                    Text(generated.isEmpty ? guide.overview:generated).foregroundColor(foam)
+                    Text(guide.outfit+"   ›")
+                }.font(.subheadline)
+            }.frame(minHeight:40)
+        }.frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,22).padding(.vertical,17).foregroundColor(.white).background(deep)
+    }
+    var hourlyForecast:some View {
+        VStack(alignment:.leading,spacing:15) {
+            HStack {
+                Text(channel == .wind ? "風速 km/h" : "逐時預報").font(.headline)
+                Spacer()
+                ForEach([Metric.temp,.rain,.wind],id:\.rawValue) { m in
+                    Button(m.title) { channel = m }.font(.subheadline).foregroundColor(channel == m ? tide: ink.opacity(0.6))
+                }
+            }
+            VStack(spacing:2) {
+                GeometryReader { geo in
+                HStack(spacing:8) {
+                    ForEach(Array(data.next(data.now).dropFirst(slot*6).prefix(6)),id:\.start) { a in
+                        Button { if h?.start == a.start {page=6} else {select(a.start)} } label:{
+                            VStack(spacing:10) {
+                                Text(prefs.twelve ? clock(a.start).replacingOccurrences(of:":00",with:""):TW.two(TW.hour(a.start))+" 時").font(.caption).minimumScaleFactor(0.6)
+                                HourlyIcon(hour:a).frame(height:20)
+                                Text(channel == .rain ? num(a.chance)+"%" : channel == .temp ? prefs.value(a[.temp],.temp):num(a[channel])).bold()
+                            }.frame(maxWidth:.infinity).frame(height:93)
+                                .foregroundColor(h?.start == a.start ? onTint:ink)
+                                .background(RoundedRectangle(cornerRadius:17).fill(h?.start == a.start ? tide:Color.clear))
+                        }
+#if os(iOS)
+                        .accessibilityIdentifier("hour-\(TW.hour(a.start))")
+#endif
+                    }
+                }
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance:12).onChanged { v in
+                guard abs(v.translation.width)>abs(v.translation.height) else {return}
+                let i=slot*6+max(0,min(5,Int(6*v.location.x/max(1,geo.size.width))))
+                let rows=data.next(data.now)
+                if rows.indices.contains(i) {select(rows[i].start)}
+            })
+                }.frame(height:93)
+            }
+            HStack {
+                Button("‹  前六小時") { slot = (slot+3)%4 }
+                Spacer()
+                Text("\(slot+1) / 4").font(.caption)
+                Spacer()
+                Button("後六小時  ›") { slot = (slot+1)%4 }
+            }.font(.subheadline)
+            Button {page=6} label:{line(clock(time)+" 時段詳情","全部指標  ›")}
+#if os(iOS)
+            .accessibilityIdentifier("open-day")
+#endif
+#if !os(iOS)
+            Button {expanded.toggle()} label:{line("七日預報 · 雷達與指標",expanded ? "收合":"展開  ﹀")}
+#endif
+            if more {
+            Text("七日預報").font(.headline)
+            ForEach(0..<7,id:\.self) { i in
+                let rows = data.day(i)
+                let temps = rows.compactMap { $0[.temp] }
+                Button { select(data.today+i*1440+TW.hour(time)*60); page = 6 } label:{
+                    HStack {
+                        Text(i == 0 ? "今天" : "週"+TW.week(data.today+i*1440))
+                        Spacer()
+                        Text(prefs.value(temps.min(),.temp)+"    —    "+prefs.value(temps.max(),.temp))
+                        Text("›")
+                    }.frame(height:42)
+                }
+            }
+            extendedHome
+            }
+        }.padding(20)
+    }
+
 }
 struct MinuteStrip:View {
     let series:RainSeries

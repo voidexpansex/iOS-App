@@ -33,3 +33,17 @@ jobs:
         env:
           DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
         run: bash Tools/ios-test.sh
+      - name: Collect just the selected offline demonstration images
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/Mist.xcresult" ]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Mist.xcresult" --output-path "$RUNNER_TEMP/attachments"
+            python3 Tools/review.py "$RUNNER_TEMP/attachments" "$RUNNER_TEMP/review"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: Mist-offline-review
+          path: ${{ runner.temp }}/review/*.png
+          if-no-files-found: ignore
+          retention-days: 1
