@@ -38,3 +38,7 @@
 ## 12/30 · 持續整合
 
 [Linux 測試](https://github.com/voidexpansex/iOS-App/actions/runs/52641837571) 通過。Swift 6.4.3 核對 1,440 個分鐘時刻、中文提問、區間及快取。C 核心和資料的 21 項檢查通過，雷達回放報表逐位元相符。正式環境的通用預覽完成重啟與問答。另可追蹤 [iOS 26.5](https://github.com/voidexpansex/iOS-App/actions/runs/52641355942) 及 [iOS 26.2](https://github.com/voidexpansex/iOS-App/actions/runs/52641557869) 的 iPhone 17 Pro Max 測試。原生結果與 Linux 驗證分開記錄。
+
+## 12/30 · 原生測試排程
+
+GitHub 回報 [ARM 主機容量不足](https://github.com/voidexpansex/iOS-App/actions/runs/52641355942)，該次未執行任何測試。自動測試改用標準 macOS 26 Intel 執行器，沿用 Xcode 26.6、iOS 26.5 模擬器、iPhone 17 Pro Max 及同一條測試指令。追蹤 [目前的建置](https://github.com/voidexpansex/iOS-App/actions/workflows/ios.yml)。

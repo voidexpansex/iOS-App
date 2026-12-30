@@ -7,7 +7,7 @@ xcodebuild -list -project Mist.xcodeproj
 bash Tools/ios-test.sh
 ```
 
-腳本從目前選用的 Xcode 尋找 iOS 26 的 iPhone 17 Pro Max，找不到時停止。啟動參數 `-mist-demo` 跳過已儲存地點的自動更新。GitHub Actions 使用公開儲存庫的標準執行環境，僅需程式碼讀取權限。自動流程用 macOS 26 與 Xcode 26.6，手動相容性流程用 macOS 15 與 Xcode 26.3。只匯出 UI 測試指定的模擬情境 PNG 圖片，保留一天。不可用實際定位、私人收藏或金鑰建立測試。
+腳本從目前選用的 Xcode 尋找 iOS 26 的 iPhone 17 Pro Max，找不到時停止。啟動參數 `-mist-demo` 跳過已儲存地點的自動更新。GitHub Actions 使用公開儲存庫的標準執行環境，僅需程式碼讀取權限。自動流程用 macOS 26 的標準 Intel 執行器與 Xcode 26.6，手動相容性流程用 macOS 15 與 Xcode 26.3。只匯出 UI 測試指定的模擬情境 PNG 圖片，保留一天。不可用實際定位、私人收藏或金鑰建立測試。
 
 ## 共用資料層
 
