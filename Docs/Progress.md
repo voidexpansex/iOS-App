@@ -42,3 +42,9 @@
 ## 12/30 · 原生測試排程
 
 GitHub 回報 [ARM 主機容量不足](https://github.com/voidexpansex/iOS-App/actions/runs/52641355942)，該次未執行任何測試。自動測試改用標準 macOS 26 Intel 執行器，沿用 Xcode 26.6、iOS 26.5 模擬器、iPhone 17 Pro Max 及同一條測試指令。追蹤 [目前的建置](https://github.com/voidexpansex/iOS-App/actions/workflows/ios.yml)。
+
+## 12/30 · Xcode 與雷達詳情
+
+1. 兩個 Intel 執行環境起初缺少可用的 Metal 編譯器。CI 會先以 Xcode 準備官方元件，僅在失敗時另標示靜態天空。Xcode 26.3 和 26.6 重試時都已走 Metal 建置路徑。
+2. 修正 Xcode 指出的雷達比較與降雨詳情型別檢查逾時。以明確的 Float 門檻逐分鐘比較，新增缺值、剛好達標與最大範圍驗證。將各指標的 SwiftUI 區塊及雨量計算分離。
+3. 共用預覽重新驗證峰值、累積量、起停區間及跨指標選時。[驗證紀錄](Validation.md) 有數值和步驟。[程式版本](https://github.com/voidexpansex/iOS-App/commit/4b0149f5f5139a25e564d2479d24b517e1854ed7) 對應的原生工作為 [26.2](https://github.com/voidexpansex/iOS-App/actions/runs/52645752523) 與 [26.5](https://github.com/voidexpansex/iOS-App/actions/runs/52645751847)。
