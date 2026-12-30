@@ -8,6 +8,10 @@
 
 [候選版修正](https://github.com/voidexpansex/iOS-App/commit/3c554ad99c92820b61fe6773256e5a41fe29c16b) 拆出首頁預報的有效時間與雷達區塊，解決過長的 SwiftUI 表達式。通用預覽的選時、雨量區間、連續切換、重啟及問答已重測。原生測試紀錄分為 [iOS 26.5](https://github.com/voidexpansex/iOS-App/actions/runs/52662312234) 與 [iOS 26.2](https://github.com/voidexpansex/iOS-App/actions/runs/52662310715)。
 
+### 試用版後續修正
+
+原生 iPhone 17 Pro Max 模擬器已成功建置並啟動，11 項單元測試通過。介面測試初次 2 項通過、4 項失敗。已擴大情境與詳情列的觸控範圍，原始發布標籤保留不變。[取得修正版](https://github.com/voidexpansex/iOS-App/archive/refs/heads/main.zip) · [原生重測](https://github.com/voidexpansex/iOS-App/actions/runs/52665139666)
+
 ## 專案範圍
 
 正式需求原文見 [Requirements.md](Requirements.md)。從空目錄新建，個人使用。後續指示優先，通用 Phone 預覽可接受，四個分頁只取材第一支錄影的操作方式。另兩支只參考星軌和雲景。API 金鑰在 App 內輸入。

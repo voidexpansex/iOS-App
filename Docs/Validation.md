@@ -15,3 +15,11 @@
 ## 第一版預覽
 
 已重跑共用 SwiftUI 預覽和 21 項資料檢查。相同視窗下首頁、逐時選取、UV、能見度、氣壓、返回現在及雨勢詳情的畫面與修正前一致，歷史回測與已提交報表相同。試用網址限個人使用，未寫入版本庫。Apple 平台檢查另用 GitHub Actions 的標準 Mac，執行 `bash Tools/ios-test.sh`，指定 iPhone 17 Pro Max。完整建置及測試狀態見[第一版進度](Progress.md)。未簽章安裝，尚未驗證真機功耗、通知、即時動態與個人金鑰。
+
+### 第一版原生測試結果
+
+[GitHub Actions 52662312234](https://github.com/voidexpansex/iOS-App/actions/runs/52662312234) 使用 Xcode 26.6、iOS 26.5 Simulator SDK、iPhone 17 Pro Max，執行 `bash Tools/ios-test.sh`。Metal 編譯完成，App 在模擬器啟動。11 項 XCTest 全數通過，包含雷達分歧、資料契約、時間與問答。6 項 XCUITest 中大字體和雷達比較通過。問答後切夜間、跨日換城、離線情境及共享時間共 4 項失敗。測試輸出顯示點擊情境列後仍停留在設定，點擊「全部指標」後仍停在首頁。工作超過時限被取消，未取得有效的截圖附件。
+
+[修正 f0d1245](https://github.com/voidexpansex/iOS-App/commit/f0d1245) 將行內空白納入點擊區域，擴大情境列與逐日詳情入口，保留原始 UI 斷言，延長測試時限以收集完整紀錄。[修正後的測試](https://github.com/voidexpansex/iOS-App/actions/runs/52665139666) 與原始發行標籤分開追蹤。
+
+通用 Phone 預覽已點取「夜間」與「全部指標」列中央，驗證跨日及 17 時連續選取紫外線、能見度與氣壓。預覽曾在重載時停止回應。新分頁重測首頁、選時、全部指標與紫外線，四張畫面與本地測試結果完全一致。若遇到停止回應，可按 Reload 或重新開啟預覽。
