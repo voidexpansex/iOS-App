@@ -174,7 +174,7 @@ struct MistView:View {
     }
     var currentConditions:some View {
         ZStack(alignment:.topLeading) {
-            Landscape(hour:h,minute:time,animated:prefs.motion)
+            Landscape(hour:h,minute:time,animated:prefs.motion,position:SkyPosition(time,data.city,h))
             VStack(alignment:.leading,spacing:0) {
                 HStack {
                     Button { page = 1 } label:{

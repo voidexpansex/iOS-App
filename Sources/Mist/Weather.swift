@@ -188,6 +188,7 @@ struct Weather:Codable {
     }
     func hour(_ t:Int) -> Hour? {
         guard var row=hours.first(where:{ $0.start<=t && t<$0.start+60 }) else {return nil}
+        if row.start != t,row[.sun] != nil {row.values[Metric.sun.rawValue]=Astro.altitude(t,city)}
         if t>now {row.values[Metric.aqi.rawValue]=nil}
         else if scenario<0 {row.values[Metric.aqi.rawValue]=airReport(t)?.reading}
         return row

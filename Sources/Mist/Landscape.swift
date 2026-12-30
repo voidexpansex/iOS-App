@@ -26,9 +26,11 @@ struct Landscape:View {
     let hour:Hour?
     let minute:Int
     var animated:Bool
+    let position:SkyPosition
 #if os(iOS)
     @Environment(\.scenePhase) var scene
     @Environment(\.accessibilityReduceMotion) var reduced
+    @State private var origin=Date()
     @State private var shiftTime = Date.distantPast
     @State var visible = false
     var live:Bool {
@@ -38,11 +40,11 @@ struct Landscape:View {
     var body:some View {
 #if os(iOS)
         TimelineView(.animation(minimumInterval:(hour?[.rain] ?? 0)>0 ? 1/24:1/12,paused:!live)) { tick in
-            Sky(hour:hour,minute:minute,drift:live ? tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:3600):0,
+            Sky(hour:hour,minute:minute,position:position,drift:live ? tick.date.timeIntervalSince(origin):0,
                 shift:live ? max(0,1-tick.date.timeIntervalSince(shiftTime)/0.85):0)
         }.onChange(of:minute/60) { shiftTime=Date() }.onAppear { visible=true }.onDisappear { visible=false }
 #else
-        Sky(hour:hour,minute:minute,drift:0)
+        Sky(hour:hour,minute:minute,position:position,drift:0)
 #endif
     }
 }
@@ -50,6 +52,7 @@ struct Landscape:View {
 struct Sky:View {
     let hour:Hour?
     let minute:Int
+    let position:SkyPosition
     var drift:Double
     var shift:Double = 0
     var night:Bool { (hour?[.sun] ?? 1) < -4 }
@@ -66,17 +69,18 @@ struct Sky:View {
         let light = night ? Color(red:0.19,green:0.31,blue:0.48):Color(red:1,green:0.925-mist*0.035,blue:0.77+mist*0.05)
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
-            let sx = w*(0.74+0.066*sin(Double(minute%1440)/160))
-            let sy = h*(0.49-0.26*max(0,alt))
+            let sx = w*position.x
+            let sy = h*position.y
             ZStack {
                 LinearGradient(colors:[top,top,light,light],startPoint:UnitPoint(x:0.5,y:-0.27),endPoint:UnitPoint(x:0.5,y:0.91))
 #if os(iOS)
                 Rectangle().fill(Color.white)
                     .colorEffect(ShaderLibrary.terrain(.float2(g.size),.float(drift),.float(mist),.float(rain),
                         .float2(CGPoint(x:sx,y:sy)),.float(alt),.float(Astro.phase(minute)),
-                        .float(hour?[.wind] ?? 0),.float(hour?[.visibility] ?? 25),.float(shift)))
+                        .float(position.crosswind),.float(hour?[.visibility] ?? 25),.float(shift),.float(position.opacity)))
 #else
-                RadialGradient(colors:[Color.white.opacity(night ? 0.32:0.98),gold.opacity(night ? 0:0.32),light.opacity(0)],center:UnitPoint(x:0.76,y:night ? 0.49:0.33),startRadius:8,endRadius:134)
+                RadialGradient(colors:[Color.white.opacity(night ? 0.32:0.98),gold.opacity(night ? 0:0.32),light.opacity(0)],center:UnitPoint(x:position.x,y:position.y),startRadius:8,endRadius:134)
+                    .opacity(position.opacity)
 
                 if night {
 
@@ -91,7 +95,7 @@ struct Sky:View {
                 Moon(phase:night ? Astro.phase(minute):0.5)
                     .fill(night ? Color(red:0.99,green:0.965,blue:0.843):Color.white)
                     .frame(width:49,height:49).position(x:sx,y:sy)
-                    .opacity(rain>0 ? 0.12:0.97)
+                    .opacity((rain>0 ? 0.12:0.97)*position.opacity)
                 ForEach(0..<5,id:\.self) { row in
                     let white = night ? Color(red:0.35,green:0.44,blue:0.59):Color.white
                     let shade = night ? top:Color(red:0.32,green:0.46,blue:0.60)
@@ -108,7 +112,8 @@ struct Sky:View {
                             let x = w*CGFloat((j*71)%191)/191
                             let y = h*CGFloat((j*57)%157)/157
                             p.move(to:CGPoint(x:x,y:y))
-                            p.addLine(to:CGPoint(x:x-4,y:y+CGFloat(8+rain)))
+                            let slope=max(-0.5,min(0.5,position.crosswind*0.02))
+                            p.addLine(to:CGPoint(x:x+slope*(8+rain),y:y+CGFloat(8+rain)))
                         }
                     }.stroke(Color.white.opacity(0.46),lineWidth:0.8)
                 }

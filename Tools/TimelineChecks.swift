@@ -40,6 +40,17 @@ import Foundation
             }
         }
         print("All eight scenes cover seven days without future observations")
+        let night=Weather.demo(3)
+        let before=SkyPosition(night.now,night.city,night.hour(night.now))
+        let after=SkyPosition(night.now+30,night.city,night.hour(night.now+30))
+        precondition(before.opacity>0.9 && after.opacity==0)
+        precondition(night.hour(night.now)?[.sun]==Astro.altitude(night.now,night.city))
+        var wind=w.hours[0]
+        wind.direction=90
+        precondition(SkyPosition(w.now,w.city,wind).crosswind<0)
+        wind.direction=270
+        precondition(SkyPosition(w.now,w.city,wind).crosswind>0)
+        print("Lunar horizon, minute-specific solar elevation and crosswind passed")
         var live=w
         live.scenario = -1
         live.rain=nil

@@ -20,7 +20,7 @@ permissions:
   contents: read
 concurrency:
   group: mist-ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   simulator:
     if: github.repository == 'voidexpansex/iOS-App' && !github.event.repository.private
