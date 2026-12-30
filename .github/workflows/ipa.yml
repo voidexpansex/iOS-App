@@ -31,8 +31,8 @@ jobs:
           test -d Payload/Mist.app/PlugIns
           for bundle in Payload/Mist.app Payload/Mist.app/PlugIns/*.appex; do
             exe=$(plutil -extract CFBundleExecutable raw "$bundle/Info.plist")
-            lipo -verify_arch arm64 "$bundle/$exe"
-            xcrun vtool -show-build "$bundle/$exe" | grep -E 'platform +IOS$'
+            lipo "$bundle/$exe" -verify_arch arm64
+            xcrun vtool -show-build "$bundle/$exe" | grep -E 'platform +IOS[[:space:]]*$'
           done
           zip -qry Mist-unsigned.ipa Payload
           unzip -tq Mist-unsigned.ipa
