@@ -10,7 +10,7 @@
 |生活|裝置端模型選擇適用建議、規則問答、通知、動態島與鎖定畫面。|驗證真機權限、啟用、逾時、背景過期與字級。|
 |交付|同源 SwiftUI 子集可互動，提供 Xcode 專案和測試。|在 Mac 上依 README 跑正式 Scheme。|
 
-雲端是 Linux，無 Apple SDK、Xcode、CoreSimulator、簽章，無指定機型。SwiftUI 預覽的通過範圍見 [Validation.md](Validation.md)。正式 iOS 驗收仍待進行。依後續指示遷移至 GitHub。未上架、未配置付費服務。
+雲端是 Linux，無 Apple SDK、Xcode、CoreSimulator、簽章，無指定機型。SwiftUI 預覽的通過範圍見 [Validation.md](Validation.md)。原生測試改由 GitHub 的 macOS 執行環境進行。依後續指示遷移至 GitHub。未上架、未配置付費服務。
 
 ## 12/30 · 原生建置與跨指標選時
 
@@ -24,3 +24,7 @@
 ## 12/30 · 時段與資料來源
 
 氣象署 3 小時和 12 小時預報重疊時，先列有效且較短的區間。保留逐時模式值與官方原始時段。空品依實際發布時刻顯示，保留同地點觀測歷史，停止採用滿 24 小時的逐時快取。切換日期後提問可用「下午五點半」，明確指定「今天」或「現在」會依實際資料時間回答。新增日期切換、地點、雷達比較、AQI 時效與區間預報測試。執行結果以 [iOS 測試紀錄](https://github.com/voidexpansex/iOS-App/actions/workflows/ios.yml) 為準。
+
+## 12/30 · 持續整合
+
+[Linux 測試](https://github.com/voidexpansex/iOS-App/actions/runs/52641837571) 通過。Swift 6.4.3 核對 1,440 個分鐘時刻、中文提問、區間及快取。C 核心和資料的 21 項檢查通過，雷達回放報表逐位元相符。正式環境的通用預覽完成重啟與問答。另可追蹤 [iOS 26.5](https://github.com/voidexpansex/iOS-App/actions/runs/52641355942) 及 [iOS 26.2](https://github.com/voidexpansex/iOS-App/actions/runs/52641557869) 的 iPhone 17 Pro Max 測試。原生結果與 Linux 驗證分開記錄。

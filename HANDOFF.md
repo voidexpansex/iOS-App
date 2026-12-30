@@ -10,4 +10,4 @@
 
 MistApp → Main 的 MistView，共用 time、offset 和 data。Panels 管設定、地點與問答，Trends 管逐日與指標。Navigation 是自繪底欄。Landscape 使用 Engine/Sky.metal，預覽採 SwiftUI Path。Device 協調請求，Providers 處理來源，RadarArchive 呼叫 Engine/MistRadar.c，NativeMap 顯示圖層。Signals 和 Widgets 管即時動態。Intelligence 從程式先算好的文字選取建議。
 
-目前共用預覽已編譯，C 核心和資料測試已執行。原生專用程式仍需 Xcode 編譯。從 [驗證表](Docs/Validation.md) 和 [優先順序](ROADMAP.md) 接手。避免讓多個工具同時寫 project.pbxproj。
+目前共用預覽已編譯，C 核心和資料測試已執行。Xcode 驗收狀態記錄在 [開發進度](Docs/Progress.md)，GitHub Actions 的 iOS 測試和 Linux 資料測試分開執行。從 [驗證表](Docs/Validation.md) 和 [優先順序](ROADMAP.md) 接手。避免讓多個工具同時寫 project.pbxproj。
