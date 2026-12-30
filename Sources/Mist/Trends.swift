@@ -139,67 +139,118 @@ extension MistView {
         let rain = data.next(start).compactMap{$0[.rain]}
         return rain.count == 24 ? prefs.value(rain.reduce(0,+),.rain) : "僅 \(rain.count) 小時資料"
     }
-    var specific:some View {
-        let rows = data.day(day)
+    func rainPeak(_ series:RainSeries) -> String? {
+        var total=0.0
+        var peak=0.0
+        var minute=0
+        for i in 0..<60 {
+            guard let rate=series.rate(time+i) else {return nil}
+            total+=rate
+            if rate>peak {peak=rate;minute=i}
+        }
+        let amount=prefs.value(total/60,.rain)
+        let peakTime=clock(time+minute)
+        let maximum=num(peak,precise:true)
+        return "約 \(amount) · 峰值 \(peakTime)  \(maximum) mm/h"
+    }
+    func rainIntervals(_ series:RainSeries) -> [String] {
+        func window(_ minute:Int) -> String {
+            let a=clock(time+max(0,minute-series.spread))
+            let b=clock(time+minute+series.spread)
+            return a+"–"+b
+        }
+        var result=[String]()
+        for (start,stop) in series.events(from:time) {
+            let beginning=start==0 ? "正在下雨":"起雨 "+window(start)
+            let ending=stop.map{"停雨 "+window($0)} ?? ("至少到 "+clock(time+60))
+            result.append(beginning+" · "+ending)
+        }
+        return result
+    }
+    func rainSummary(_ series:RainSeries) -> some View {
+        VStack(alignment:.leading,spacing:11) {
+            Text(series.summary(time)).bold()
+            MinuteStrip(series:series,start:time,twelve:prefs.twelve,select:select)
+            if let summary=rainPeak(series) {Text(summary)}
+            ForEach(rainIntervals(series),id:\.self) { item in Text(item) }
+            Text("雷達 \(clock(series.observed)) · \(series.confidence)。每分鐘取樣，可能漏掉新生對流。").font(.caption)
+        }.padding().foregroundColor(.white).background(deep)
+    }
+    var rainInfo:some View {
+        VStack(alignment:.leading,spacing:7) {
+            let chance=h?.chance.map{num($0)+"%"} ?? "未發布"
+            line("逐時降雨機率 · "+data.source,chance)
+            line("前 24 小時 · 模式",accumulation(time-1440))
+            line("後 24 小時 · 模式",accumulation(time))
+            if let r=data.radar(time),r.complete(from:time) {
+                rainSummary(r)
+            } else { Text("此時沒有完整 60 分鐘雷達推估。") }
+        }
+    }
+    var windInfo:some View {
+        VStack(alignment:.leading,spacing:7) {
+            if let d=h?.direction,(0...360).contains(d) {
+                let index=Int((d+22.5)/45)%8
+                let name=["北","東北","東","東南","南","西南","西","西北"][index]
+                HStack {
+                    Text("↑").font(.largeTitle).rotationEffect(.degrees(d)).frame(width:60,height:60).background(Circle().stroke(tide))
+                    line("風從",name+"方吹來 "+num(d)+"°")
+                }
+            }
+            line("陣風",prefs.value(h?.gust,.wind))
+        }
+    }
+    var atmosphereInfo:some View {
+        let distances=data.day(day).compactMap{$0[.visibility]}
+        let limited=distances.filter{$0<2}.count
         return VStack(alignment:.leading,spacing:7) {
-            if metric == .temp || metric == .feel {
-                line("氣溫 / 體感",prefs.value(h?[.temp],.temp)+" / "+prefs.value(h?[.feel],.feel))
-                let t = rows.compactMap{$0[.temp]}
-                if let hi=t.max(), let lo=t.min() { line("日夜溫差",num((hi-lo)*(prefs.fahrenheit ? 1.8:1))+"°") }
-            } else if metric == .uv {
-                if let u=h?[.uv] { line("紫外線等級",u<3 ? "低量級" : u<6 ? "中量級" : u<8 ? "高量級" : u<11 ? "過量級":"危險級") }
-                let sun = rows.filter { ($0[.uv] ?? 0)>=3 }
-                if let a=sun.first,let b=sun.last { line("加強防曬",clock(a.start)+" – "+clock(b.start+60)) }
-            } else if metric == .visibility {
-                let distances=rows.compactMap{$0[.visibility]}
-                line("低於 2 km",distances.isEmpty ? "缺測":"\(distances.filter{$0<2}.count) 小時（共 \(distances.count) 筆）")
+            if metric == .visibility {
+                line("低於 2 km",distances.isEmpty ? "缺測":"\(limited) 小時（共 \(distances.count) 筆）")
             } else if metric == .pressure {
-                if let a=h?[.pressure],let b=data.hour(time-180)?[.pressure] { line("近 3 小時",num(a-b,precise:true)+" hPa") }
+                if let a=h?[.pressure],let b=data.hour(time-180)?[.pressure] {line("近 3 小時",num(a-b,precise:true)+" hPa")}
             } else if metric == .humidity || metric == .dew {
                 line("濕度 / 露點",prefs.value(h?[.humidity],.humidity)+" / "+prefs.value(h?[.dew],.dew))
             } else if metric == .cloud {
                 if let v=h?.low { line("低層雲",num(v)+"%") }
                 if let v=h?.middle { line("中層雲",num(v)+"%") }
                 if let v=h?.high { line("高層雲",num(v)+"%") }
-            } else if metric == .wind {
-                if let d=h?.direction {
-                    HStack {
-                        Text("↑").font(.largeTitle).rotationEffect(.degrees(d)).frame(width:60,height:60).background(Circle().stroke(tide))
-                        line("風從",["北","東北","東","東南","南","西南","西","西北"][Int((d+22.5)/45)%8]+"方吹來 "+num(d)+"°")
-                    }
+            }
+        }
+    }
+    var heatInfo:some View {
+        let rows=data.day(day)
+        return VStack(alignment:.leading,spacing:7) {
+            if metric == .uv {
+                if let u=h?[.uv] {
+                    let grade=u<3 ? "低量級" : u<6 ? "中量級" : u<8 ? "高量級" : u<11 ? "過量級":"危險級"
+                    line("紫外線等級",grade)
                 }
-                line("陣風",prefs.value(h?.gust,.wind))
-            } else if metric == .rain {
-                line("逐時降雨機率 · "+data.source,h?.chance.map{num($0)+"%"} ?? "未發布")
-                line("前 24 小時 · 模式",accumulation(time-1440))
-                line("後 24 小時 · 模式",accumulation(time))
-                if let r=data.radar(time),r.complete(from:time) {
-                    VStack(alignment:.leading,spacing:11) {
-                        Text(r.summary(time)).bold()
-                        MinuteStrip(series:r,start:time,twelve:prefs.twelve,select:select)
-                        let rates = (0..<60).compactMap{r.rate(time+$0)}
-                        if rates.count == 60 {
-                            let j = rates.firstIndex(of:rates.max() ?? 0) ?? 0
-                            Text("約 "+prefs.value(rates.reduce(0,+)/60,.rain)+" · 峰值 "+clock(time+j)+"  "+num(rates[j],precise:true)+" mm/h")
-                        }
-                        ForEach(r.events(from:time).map { e in
-                            let x = e.0 == 0 ? "正在下雨" : "起雨 "+clock(time+max(0,e.0-r.spread))+"–"+clock(time+e.0+r.spread)
-                            let y = e.1.map{"停雨 "+clock(time+max(0,$0-r.spread))+"–"+clock(time+$0+r.spread)} ?? "至少到 "+clock(time+60)
-                            return x+" · "+y
-                        },id:\.self) { s in Text(s) }
-                        Text("雷達 "+clock(r.observed)+" · "+r.confidence+"。每分鐘取樣，可能漏掉新生對流。").font(.caption)
-                    }.padding().foregroundColor(.white).background(deep)
-                } else { Text("此時沒有完整 60 分鐘雷達推估。") }
-            } else if metric == .sun { sunInfo }
+                let sun=rows.filter {($0[.uv] ?? 0)>=3}
+                if let a=sun.first,let b=sun.last {line("加強防曬",clock(a.start)+" – "+clock(b.start+60))}
+            } else {
+                line("氣溫 / 體感",prefs.value(h?[.temp],.temp)+" / "+prefs.value(h?[.feel],.feel))
+                let t=rows.compactMap{$0[.temp]}
+                if let hi=t.max(),let lo=t.min() {
+                    let delta=(hi-lo)*(prefs.fahrenheit ? 1.8:1.0)
+                    line("日夜溫差",num(delta)+"°")
+                }
+            }
+        }
+    }
+    var specific:some View {
+        let reports=data.visibleReports(time).filter{$0.label==metric.title || (metric == .rain && $0.label=="鄉鎮預報")}
+        return VStack(alignment:.leading,spacing:7) {
+            if metric == .temp || metric == .feel || metric == .uv {heatInfo}
+            else if metric == .wind {windInfo}
+            else if metric == .rain {rainInfo}
+            else if metric == .sun {sunInfo}
             else if metric == .aqi {
                 Text("測站觀測 · 不延伸為預報").bold()
                 if data.scenario>=0 && h?[.aqi] != nil {
                     Text("模擬市區站 · 2.1 km · 主要污染物 PM2.5\nPM2.5  \(data.scenario == 4 ? 52:11) μg/m³　PM10  54 μg/m³\nO₃  32 ppb　NO₂  16 ppb　SO₂  2 ppb　CO  0.4 ppm")
                 }
-            }
-            ForEach(data.visibleReports(time).filter{$0.label==metric.title || (metric == .rain && $0.label=="鄉鎮預報")},id:\.text) { r in
-                Text(reportText(r)).font(.subheadline)
-            }
+            } else {atmosphereInfo}
+            ForEach(reports,id:\.text) { r in Text(reportText(r)).font(.subheadline) }
         }
     }
     func detailSource(_ m:Metric) -> String {
