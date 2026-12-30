@@ -167,10 +167,13 @@ struct MistView:View {
             if forecastReady { hourlyForecast }
         }.task {forecastReady=true}
     }
+    func reportInterval(_ report:Report) -> String {
+        let start=TW.date(report.start)+" "+clock(report.start)
+        let end=TW.date(report.end)+" "+clock(report.end)
+        return "\(start)–\(end)"
+    }
     func reportText(_ r:Report) -> String {
-        let from = TW.date(r.start)+" "+clock(r.start)
-        let until = TW.date(r.end)+" "+clock(r.end)
-        return "\(r.source) · \(from)–\(until)\n\(r.text)"
+        "\(r.source) · \(reportInterval(r))\n\(r.text)"
     }
     var currentConditions:some View {
         ZStack(alignment:.topLeading) {
@@ -214,6 +217,16 @@ struct MistView:View {
         .frame(height:306)
 #endif
     }
+    @ViewBuilder var nearTermRain:some View {
+        if let radar=data.radar(time),radar.complete(from:time) {
+            MinuteStrip(series:radar,start:time,twelve:prefs.twelve,select:select)
+        } else if let report=data.rainReport(time) {
+            Text(reportInterval(report)+" · 區間預報").font(.caption)
+        } else {
+            let note=h?.chance == nil ? "雷達與時段機率資料不足":"無完整雷達推估 · 逐時模式"
+            Text(note).font(.caption)
+        }
+    }
     var nearTerm:some View {
         VStack(alignment:.leading,spacing:12) {
             if data.scenario<0 && data.hours.isEmpty {Text(data.status.first ?? "正在更新…")}
@@ -231,13 +244,7 @@ struct MistView:View {
                     Text("›").font(.title2)
                 }
             }
-            if let r = data.radar(time), r.complete(from:time) {
-                MinuteStrip(series:r,start:time,twelve:prefs.twelve,select:{ select($0) })
-            } else if let r=data.rainReport(time) {
-                Text(TW.date(r.start)+" "+clock(r.start)+" – "+TW.date(r.end)+" "+clock(r.end)+" · 區間預報").font(.caption)
-            } else {
-                Text(h?.chance == nil ? "雷達與時段機率資料不足":"無完整雷達推估 · 逐時模式").font(.caption)
-            }
+            nearTermRain
             Button { page = 7 } label:{
                 VStack(alignment:.leading,spacing:4) {
                     Text(generated.isEmpty ? guide.overview:generated).foregroundColor(foam)
