@@ -1,5 +1,13 @@
 # 晴隙 Mist 開發進度
 
+## 真機版 IPA · 1.0
+
+[原生重測](https://github.com/voidexpansex/iOS-App/actions/runs/52665139666) 在 iPhone 17 Pro Max 模擬器執行 bash Tools/ios-test.sh，11 項單元和 6 項介面測試皆通過。
+
+[真機 Release 建置](https://github.com/voidexpansex/iOS-App/actions/runs/52718698653) 採 Xcode 26.6、iPhoneOS 26.5 SDK，最低 iOS 26.0。可於 Actions 手動執行 Mist unsigned IPA，完整指令見 [ipa.yml](../.github/workflows/ipa.yml)。已下載驗證主程式與 MistRain 都是 arm64 iOS，含 Metal 程式庫。未簽章，安裝前需簽署主程式和擴充套件，尚未真機實測。
+
+本次 IPA SHA-256 為 `d45276fc46c93f424f960d038981e8d2723a671603d490b8708016f6b8b49c3d`。
+
 ## 第一版試用 · v1.0.0-preview.1
 
 [下載專案](https://github.com/voidexpansex/iOS-App/releases/tag/v1.0.0-preview.1) · [操作方式](../README.md) · [驗證範圍](Validation.md)
