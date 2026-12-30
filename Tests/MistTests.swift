@@ -91,6 +91,11 @@ final class MistTests:XCTestCase {
         w.installAirReadings(from:cached)
         XCTAssertNil(w.hour(start+30)?[.aqi])
     }
+    func testRadarDisagreement() {
+        XCTAssertEqual(Archive.disagreement([0,0.3,1,-1,0.4],[0.3,0,1,1,-1]),2)
+        XCTAssertEqual(Archive.disagreement([1],nil),30)
+        XCTAssertEqual(Archive.disagreement(Array(repeating:1,count:121),Array(repeating:0,count:121)),61)
+    }
     func testWindows() {
         let w=Weather.demo()
         XCTAssertNotNil(w.radar(w.now+120))

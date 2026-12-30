@@ -25,6 +25,17 @@ struct Archive {
     var analysis:Motion?
     var last:Frame {frames[frames.count-1]}
     func frame(_ t:Int)->Frame? {frames.last{$0.time<=t && t-$0.time<10}}
+    static func disagreement(_ local:[Float],_ translated:[Float]?) -> Int {
+        guard let translated else {return 30}
+        let threshold:Float=0.3
+        var count=0
+        for i in 0..<min(61,min(local.count,translated.count)) {
+            let a=local[i],b=translated[i]
+            guard a>=0,b>=0 else {continue}
+            if (a>=threshold) != (b>=threshold) {count+=1}
+        }
+        return count
+    }
     func estimate(at c:Place,now:Int,gauge:Gauge?=nil,elevation:Double?=nil)->(RainSeries,Motion)? {
         var x=0.0,y=0.0
         let hdr=last.header
@@ -42,9 +53,7 @@ struct Archive {
         }
         guard let (v,m)=series(2),v[0]>=0 else {return nil}
         let translated=series(1)?.0
-        let difference=translated.map { other in
-            zip(v.prefix(61),other).filter {a,b in a>=0 && b>=0 && (a>=0.3) != (b>=0.3)}.count
-        } ?? 30
+        let difference=Self.disagreement(v,translated)
         let weak=difference>=12 || m.scatter>0.15
         let spread=min(24,5+Int(m.scatter*30)+difference/3)
         let confidence=(weak ? "分歧大，僅供參考":"走向較一致，尚未校準")+" · 延遲 \(now-last.time) 分"
