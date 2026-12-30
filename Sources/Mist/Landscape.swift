@@ -38,7 +38,7 @@ struct Landscape:View {
     }
 #endif
     var body:some View {
-#if os(iOS)
+#if os(iOS) && !MIST_NO_METAL
         TimelineView(.animation(minimumInterval:(hour?[.rain] ?? 0)>0 ? 1/24:1/12,paused:!live)) { tick in
             Sky(hour:hour,minute:minute,position:position,drift:live ? tick.date.timeIntervalSince(origin):0,
                 shift:live ? max(0,1-tick.date.timeIntervalSince(shiftTime)/0.85):0)
@@ -73,7 +73,7 @@ struct Sky:View {
             let sy = h*position.y
             ZStack {
                 LinearGradient(colors:[top,top,light,light],startPoint:UnitPoint(x:0.5,y:-0.27),endPoint:UnitPoint(x:0.5,y:0.91))
-#if os(iOS)
+#if os(iOS) && !MIST_NO_METAL
                 Rectangle().fill(Color.white)
                     .colorEffect(ShaderLibrary.terrain(.float2(g.size),.float(drift),.float(mist),.float(rain),
                         .float2(CGPoint(x:sx,y:sy)),.float(alt),.float(Astro.phase(minute)),
