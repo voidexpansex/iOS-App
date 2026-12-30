@@ -115,7 +115,7 @@ extension MistView {
             Text(a).font(.subheadline)
             Spacer()
             Text(b).bold().multilineTextAlignment(.trailing)
-        }.frame(minHeight:37)
+        }.frame(minHeight:37).contentShape(Rectangle())
     }
     func peak(_ rows:[Hour],_ m:Metric,_ maximum:Bool) -> String {
         let valid = rows.filter { $0[m] != nil }
@@ -271,7 +271,7 @@ extension MistView {
                         VStack(spacing:5) {
                             Text(m.title).font(.subheadline).bold()
                             Capsule().fill(chosen ? tide:Color.clear).frame(height:3)
-                        }.fixedSize(horizontal:true,vertical:false).frame(minHeight:44)
+                        }.fixedSize(horizontal:true,vertical:false).frame(minHeight:44).contentShape(Rectangle())
                     }.foregroundColor(chosen ? tide:ink)
 #if os(iOS)
                     .accessibilityIdentifier("metric-\(m.rawValue)")
@@ -335,7 +335,7 @@ extension MistView {
                         } else { Text(m == .aqi ? "觀測":"—").font(.caption) }
                         Text(prefs.value(a,m)).bold().frame(minWidth:82,alignment:.trailing)
                         Text("›")
-                    }.frame(minHeight:46)
+                    }.frame(minHeight:46).contentShape(Rectangle())
                 }
                 Divider()
             }

@@ -242,7 +242,7 @@ struct MistView:View {
                     Text(data.rainTitle(time)).font(.title3).bold()
                     Spacer()
                     Text("›").font(.title2)
-                }
+                }.contentShape(Rectangle())
             }
             nearTermRain
             Button { page = 7 } label:{
@@ -296,7 +296,7 @@ struct MistView:View {
                 Spacer()
                 Button("後六小時  ›") { slot = (slot+1)%4 }
             }.font(.subheadline)
-            Button {page=6} label:{line(clock(time)+" 時段詳情","全部指標  ›")}
+            Button {page=6} label:{line(clock(time)+" 時段詳情","全部指標  ›").frame(minHeight:44).contentShape(Rectangle())}
 #if os(iOS)
             .accessibilityIdentifier("open-day")
 #endif
@@ -314,7 +314,7 @@ struct MistView:View {
                         Spacer()
                         Text(prefs.value(temps.min(),.temp)+"    —    "+prefs.value(temps.max(),.temp))
                         Text("›")
-                    }.frame(height:42)
+                    }.frame(height:44).contentShape(Rectangle())
                 }
             }
             extendedHome

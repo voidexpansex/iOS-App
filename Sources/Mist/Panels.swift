@@ -54,7 +54,7 @@ extension MistView {
             }
             ForEach(Advice.prompts,id:\.self) { prompt in
                 Button {answer=prompt;query=prompt} label:{
-                    HStack { Text(prompt);Spacer();Text("›") }.frame(minHeight:42)
+                    HStack { Text(prompt);Spacer();Text("›") }.frame(minHeight:44).contentShape(Rectangle())
                 }
                 Divider()
             }
@@ -117,7 +117,7 @@ extension MistView {
                         Text(Weather.scenes[i])
                         Spacer()
                         Text(data.scenario==i ? "使用中":"›")
-                    }.frame(minHeight:42)
+                    }.frame(minHeight:44).contentShape(Rectangle())
                 }
             }
             Divider()
