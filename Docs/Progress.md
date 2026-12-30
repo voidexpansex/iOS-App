@@ -1,5 +1,15 @@
 # 晴隙 Mist 開發進度
 
+## 第一版試用 · v1.0.0-preview.1
+
+[下載專案](https://github.com/voidexpansex/iOS-App/releases/tag/v1.0.0-preview.1) · [操作方式](../README.md) · [驗證範圍](Validation.md)
+
+從彰化市的固定雨帶開始，點雨勢摘要查看分鐘圖，選 17 時後切換三個指標，再到設定選擇夜間並切過午夜。展示資料可離線操作。個人金鑰僅在原生 App 設定中輸入。此版未提供 IPA 或 TestFlight。
+
+[候選版修正](https://github.com/voidexpansex/iOS-App/commit/3c554ad99c92820b61fe6773256e5a41fe29c16b) 拆出首頁預報的有效時間與雷達區塊，解決過長的 SwiftUI 表達式。通用預覽的選時、雨量區間、連續切換、重啟及問答已重測。原生測試紀錄分為 [iOS 26.5](https://github.com/voidexpansex/iOS-App/actions/runs/52662312234) 與 [iOS 26.2](https://github.com/voidexpansex/iOS-App/actions/runs/52662310715)。
+
+## 專案範圍
+
 正式需求原文見 [Requirements.md](Requirements.md)。從空目錄新建，個人使用。後續指示優先，通用 Phone 預覽可接受，四個分頁只取材第一支錄影的操作方式。另兩支只參考星軌和雲景。API 金鑰在 App 內輸入。
 
 |階段|實作與現況|待辦|

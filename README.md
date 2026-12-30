@@ -2,7 +2,7 @@
 
 [開發進度](Docs/Progress.md) · [iOS 26 測試](https://github.com/voidexpansex/iOS-App/actions/workflows/ios.yml) · [時間線與雷達測試](https://github.com/voidexpansex/iOS-App/actions/workflows/data.yml)
 
-台灣繁體中文的 iPhone 天氣 App。以彰化市示範，首頁把體感、雨帶起停和出門建議放在一起。正在開發，尚未通過 Apple SDK 建置與實機驗收。
+台灣繁體中文的 iPhone 天氣 App。以彰化市示範，首頁把體感、雨帶起停和出門建議放在一起。[第一個預覽版](https://github.com/voidexpansex/iOS-App/releases/tag/v1.0.0-preview.1) 提供可編輯的 Xcode 專案與完整原始碼。實機簽章與權限仍待驗證。
 
 ## 開始操作
 
