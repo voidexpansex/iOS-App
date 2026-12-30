@@ -11,7 +11,7 @@ bash Tools/ios-test.sh
 
 ## 共用資料層
 
-有 Swift 工具鏈的 Mac 或 Linux 可直接編譯下列檢查，不需要 Xcode 專案。它逐分鐘比對一天中 1,440 個時刻，並核對中文問答、快取、觀測和八個情境。僅涵蓋共用模型。
+有 Swift 工具鏈的 Mac 或 Linux 可直接編譯下列檢查，不需要 Xcode 專案。它逐分鐘比對一天中 1,440 個時刻，並核對中文問答、快取、觀測、八個情境、日月高度及東西風。僅涵蓋共用模型。
 
 ```sh
 swiftc -swift-version 5 Sources/Mist/{Advice,Astronomy,Demo,Weather}.swift Tools/TimelineChecks.swift -o /tmp/mist-timeline

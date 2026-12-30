@@ -12,6 +12,16 @@
 
 雲端是 Linux，無 Apple SDK、Xcode、CoreSimulator、簽章，無指定機型。SwiftUI 預覽的通過範圍見 [Validation.md](Validation.md)。原生測試改由 GitHub 的 macOS 執行環境進行。依後續指示遷移至 GitHub。未上架、未配置付費服務。
 
+## 12/30 · 天空、月落與風向
+
+[程式版本 f18c34f](https://github.com/voidexpansex/iOS-App/commit/f18c34f298325b05bc5db0565859fddb2e6a5849) 已依地點與所選分鐘估算太陽、月亮高度及東西向位置。東西風會反向改變雨線斜率與兩層雲的移動方向。原生 Metal 加入低角度光散射和山坡雲影。見 [設計原理與限制](Design.md)。
+
+|驗證項目|結果與證據|
+|---|---|
+|共用 Swift、C 核心、歷史資料|[測試通過](https://github.com/voidexpansex/iOS-App/actions/runs/52642395492)。含日月高度、風向、一天 1,440 分鐘、21 項資料檢查及歷史回放結果比對。|
+|通用 Phone 預覽|重啟後已操作晴熱、持續降雨、夜間與跨日。6/21 23:30 為 24°，月亮在地平線上方。6/22 00:00 為 25°，月亮淡出。17 時切換三個指標及回到現在均通過。|
+|iPhone 17 Pro Max|[本版原生建置與測試](https://github.com/voidexpansex/iOS-App/actions/runs/52642395539) 已送出，記錄時仍等待執行。Metal 實際動態、效能和原生畫面須另行核對。|
+
 ## 12/30 · 原生建置與跨指標選時
 
 [首次 GitHub Actions 建置](https://github.com/voidexpansex/iOS-App/actions/runs/52639719249) 確認 macOS 執行環境可啟動 Xcode 26.6 及指定模擬器。首頁警特報字串超出 Swift 型別檢查時間，已拆開資訊區與日期格式化。詳情新增指標切換列，可保留 17 時並直接切換紫外線、能見度及氣壓。已補原生 UI 測試、離線情境截圖與大字體驗收入口。追蹤 [最新測試](https://github.com/voidexpansex/iOS-App/actions/workflows/ios.yml)。
